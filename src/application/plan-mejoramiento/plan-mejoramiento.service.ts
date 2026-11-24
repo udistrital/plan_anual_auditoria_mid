@@ -1,15 +1,44 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
+import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { esDiaHabil, fechaBogota } from 'src/shared/utils/dias-habiles.util';
 import { environment } from 'src/config/configuration';
 import {
   AccionNumeracion,
   NumeroAccion,
   generarNumerosAccion,
 } from './numeracion-acciones.utils';
+import { ActualizarFechaAperturaDto } from './dto/actualizar-fecha-apertura.dto';
+import { motivoFechaFinFueraDeRango, ultimoDiaEjecucion } from './rango-ejecucion.utils';
 
-const { TIPO_PARAMETRO, PLAN_MEJORAMIENTO_ESTADO } = environment;
+const {
+  TIPO_PARAMETRO,
+  PLAN_MEJORAMIENTO_ESTADO,
+  PLAN_MEJORAMIENTO_FECHAS,
+  CARGO,
+  ID_DEPENDENCIA_OCI,
+} = environment;
+
+const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
+
+/** Estados en los que la Jefa OCI aún puede mover la fecha de inicio (el plan no está aprobado). */
+const ESTADOS_INICIO_MODIFICABLE = [
+  PLAN_MEJORAMIENTO_ESTADO.SIN_PLAN_MEJORAMIENTO,
+  PLAN_MEJORAMIENTO_ESTADO.CREANDO_PLAN_MEJORAMIENTO,
+  PLAN_MEJORAMIENTO_ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR,
+  PLAN_MEJORAMIENTO_ESTADO.RECHAZADO_PLAN_MEJORAMIENTO,
+];
 
 interface AccionPlan extends AccionNumeracion {
   no_accion?: string | null;
@@ -23,12 +52,14 @@ export interface ResumenNumeracion {
 
 @Injectable()
 export class PlanMejoramientoService {
+  private readonly logger = new Logger(PlanMejoramientoService.name);
   private estados: { Id: number; Nombre: string }[] = [];
   private vigencias: { Id: number; Nombre: string }[] = [];
 
   constructor(
     private readonly auditoriaCrudService: AuditoriaCrudService,
     private readonly dominiosService: DominiosService,
+    private readonly tercerosHelper: TercerosHelperService,
   ) {}
 
   async getAll(queryParams: any) {
@@ -58,6 +89,131 @@ export class PlanMejoramientoService {
       plan_mejoramiento_id: planId,
       estado_id: PLAN_MEJORAMIENTO_ESTADO.APROBADO_PLAN_MEJORAMIENTO,
     });
+  }
+
+  /**
+   * La Jefa de Control Interno cambia la fecha de inicio (apertura) del plan (#959).
+   * Valida todo antes de escribir: rol y vínculo con la dependencia OCI, estado del plan, día hábil y que
+   * ninguna fecha límite de ejecución quede fuera de [inicio, inicio + 12 meses]. Después actualiza el plan y
+   * la fecha de inicio de sus acciones; si falla una escritura devuelve lo ya cambiado a su valor anterior.
+   */
+  async actualizarFechaApertura(planId: string, body: ActualizarFechaAperturaDto) {
+    if (!OBJECT_ID.test(planId ?? '')) {
+      throw new BadRequestException('El id del plan de mejoramiento no es válido');
+    }
+    const fechaApertura = new Date(body?.fecha_apertura);
+    if (!body?.fecha_apertura || Number.isNaN(fechaApertura.getTime())) {
+      throw new BadRequestException('fecha_apertura debe ser una fecha válida');
+    }
+    const usuarioId = Number(body?.usuario_id);
+    if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+      throw new BadRequestException('usuario_id debe ser un entero positivo');
+    }
+    await this.verificarJefeControlInterno(usuarioId, body?.usuario_rol);
+
+    const plan = await this.obtenerPlan(planId);
+    if (!ESTADOS_INICIO_MODIFICABLE.includes(plan.estado_id)) {
+      throw new ConflictException(
+        'La fecha de inicio solo se puede modificar mientras el plan no esté aprobado',
+      );
+    }
+    if (!esDiaHabil(fechaApertura)) {
+      throw new BadRequestException(
+        `La fecha de inicio (${fechaBogota(fechaApertura)}) debe ser un día hábil`,
+      );
+    }
+
+    const acciones = await this.obtenerFechasAcciones(planId);
+    const fueraDeRango = acciones
+      .map((a) => ({ id: a._id, motivo: motivoFechaFinFueraDeRango(fechaApertura, a.fecha_fin) }))
+      .filter((a) => a.motivo);
+    if (fueraDeRango.length) {
+      const ids = fueraDeRango.map((a) => a.id).join(', ');
+      throw new BadRequestException(
+        `Con ese inicio la fecha límite de ${fueraDeRango.length} acción(es) queda fuera del rango permitido ` +
+          `(hasta ${ultimoDiaEjecucion(fechaApertura)}). Ajústela antes de guardar: ${ids}`,
+      );
+    }
+
+    const aperturaAnterior = plan.fecha_apertura;
+    let respuesta: any;
+    try {
+      respuesta = await this.auditoriaCrudService.put('plan-mejoramiento', planId, {
+        fecha_apertura: fechaApertura.toISOString(),
+      });
+    } catch (error) {
+      this.logger.error(`No se pudo actualizar la fecha de inicio del plan ${planId}: ${error?.message}`);
+      throw new HttpException(
+        'No se pudo actualizar la fecha de inicio del plan en el servicio CRUD',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    const actualizadas: { id: string; anterior: any }[] = [];
+    try {
+      for (const accion of acciones) {
+        await this.auditoriaCrudService.put('accion-mejora', accion._id, {
+          fecha_inicio: fechaApertura.toISOString(),
+        });
+        actualizadas.push({ id: accion._id, anterior: accion.fecha_inicio });
+      }
+    } catch (error) {
+      this.logger.error(`Falló la sincronización de las acciones del plan ${planId}: ${error?.message}`);
+      await this.revertirFechaApertura(planId, aperturaAnterior, actualizadas);
+      throw new HttpException(
+        'No se pudo actualizar la fecha de inicio de las acciones; el plan quedó con su fecha anterior',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    return {
+      Success: true,
+      Status: HttpStatus.OK,
+      Message: 'Fecha de inicio actualizada',
+      Data: respuesta?.Data ?? { ...plan, fecha_apertura: fechaApertura.toISOString() },
+    };
+  }
+
+  /** Solo el rol configurado, y que además sea el jefe de la dependencia de Control Interno. */
+  private async verificarJefeControlInterno(usuarioId: number, rol: string): Promise<void> {
+    if (rol !== PLAN_MEJORAMIENTO_FECHAS.ROL_MODIFICA_INICIO) {
+      throw new ForbiddenException('Solo la Jefatura de Control Interno puede modificar la fecha de inicio');
+    }
+    const dependencias = await this.tercerosHelper.getDependenciasByPersona(
+      usuarioId,
+      CARGO.JEFE_DEPENDENCIA_ID,
+    );
+    if (!(dependencias ?? []).map(Number).includes(Number(ID_DEPENDENCIA_OCI))) {
+      throw new ForbiddenException('El usuario no es jefe de la dependencia de Control Interno');
+    }
+  }
+
+  private async obtenerFechasAcciones(planId: string): Promise<any[]> {
+    const res = await this.auditoriaCrudService.traerDataCrud('accion-mejora', null, {
+      query: `plan_mejoramiento_id:${planId},activo:true`,
+      fields: '_id,fecha_inicio,fecha_fin',
+      limit: 0,
+    });
+    return (res?.Data ?? []).map((a: any) => ({ ...a, _id: String(a._id) }));
+  }
+
+  // Compensación: se intenta devolver todo; un fallo al revertir se registra y se sigue con lo demás
+  private async revertirFechaApertura(
+    planId: string,
+    aperturaAnterior: any,
+    acciones: { id: string; anterior: any }[],
+  ): Promise<void> {
+    const pasos: [string, string, any][] = [
+      ['plan-mejoramiento', planId, { fecha_apertura: aperturaAnterior }],
+      ...acciones.map((a): [string, string, any] => ['accion-mejora', a.id, { fecha_inicio: a.anterior }]),
+    ];
+    for (const [recurso, id, datos] of pasos) {
+      try {
+        await this.auditoriaCrudService.put(recurso, id, datos);
+      } catch (error) {
+        this.logger.error(`No se pudo revertir ${recurso}/${id}: ${error?.message}`);
+      }
+    }
   }
 
   /**

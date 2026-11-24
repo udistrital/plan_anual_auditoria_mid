@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Res, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Post, Put, Res, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
 import { PlanMejoramientoService } from './plan-mejoramiento.service';
+import { ActualizarFechaAperturaDto } from './dto/actualizar-fecha-apertura.dto';
 
 @ApiTags('Plan Mejoramiento')
 @Controller('plan-mejoramiento')
@@ -24,6 +25,26 @@ export class PlanMejoramientoController {
         Data: error.message,
       });
     }
+  }
+
+  @Put(':id')
+  @ApiOperation({
+    summary:
+      'La Jefatura de Control Interno modifica la fecha de inicio (apertura) del plan mientras no esté aprobado.',
+  })
+  @ApiParam({ name: 'id', required: true, description: 'ID del plan de mejoramiento.' })
+  @ApiBody({ type: ActualizarFechaAperturaDto })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Fecha de inicio actualizada.' })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Fecha inválida, no hábil, o alguna fecha límite de ejecución queda fuera de rango.',
+  })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'El usuario no es la Jefatura de Control Interno.' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Plan de mejoramiento no encontrado.' })
+  @ApiResponse({ status: HttpStatus.CONFLICT, description: 'El plan ya está aprobado.' })
+  @ApiResponse({ status: HttpStatus.BAD_GATEWAY, description: 'Falló el servicio CRUD; se revirtió lo ya cambiado.' })
+  async actualizarFechaApertura(@Param('id') id: string, @Body() body: ActualizarFechaAperturaDto) {
+    return this.planMejoramientoService.actualizarFechaApertura(id, body);
   }
 
   @Post(':id/numerar-acciones')

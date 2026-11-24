@@ -921,6 +921,42 @@ paths:
       summary: Obtiene planes de mejoramiento con estado resuelto.
       tags:
         - Plan Mejoramiento
+  /plan-mejoramiento/{id}:
+    put:
+      operationId: PlanMejoramientoController_actualizarFechaApertura
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: ID del plan de mejoramiento.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarFechaAperturaDto'
+      responses:
+        '200':
+          description: Fecha de inicio actualizada.
+        '400':
+          description: >-
+            Fecha inválida, no hábil, o alguna fecha límite de ejecución queda
+            fuera de rango.
+        '403':
+          description: El usuario no es la Jefatura de Control Interno.
+        '404':
+          description: Plan de mejoramiento no encontrado.
+        '409':
+          description: El plan ya está aprobado.
+        '502':
+          description: Falló el servicio CRUD; se revirtió lo ya cambiado.
+      summary: >-
+        La Jefatura de Control Interno modifica la fecha de inicio (apertura)
+        del plan mientras no esté aprobado.
+      tags:
+        - Plan Mejoramiento
   /plan-mejoramiento/{id}/numerar-acciones:
     post:
       operationId: PlanMejoramientoController_numerarPlanAprobado
@@ -1014,6 +1050,59 @@ paths:
         '404':
           description: No se encontraron registros.
       summary: Obtiene acciones de mejora con estado resuelto.
+      tags:
+        - Acción Mejora
+    post:
+      operationId: AccionMejoraController_crear
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionMejoraDto'
+      responses:
+        '201':
+          description: Acción creada.
+        '400':
+          description: Plan inválido, o fecha límite fuera de rango.
+        '404':
+          description: Plan de mejoramiento no encontrado.
+        '502':
+          description: Falló el servicio CRUD.
+      summary: >-
+        Crea una acción de mejora validando su fecha límite de ejecución (máximo
+        12 meses desde el inicio del plan).
+      tags:
+        - Acción Mejora
+  /accion-mejora/{id}:
+    put:
+      operationId: AccionMejoraController_actualizar
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: ID de la acción de mejora.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionMejoraDto'
+      responses:
+        '200':
+          description: Acción actualizada.
+        '400':
+          description: Id inválido o fecha límite fuera de rango.
+        '404':
+          description: Acción o plan no encontrado.
+        '502':
+          description: Falló el servicio CRUD.
+      summary: >-
+        Edita una acción de mejora; si cambia la fecha límite de ejecución se
+        valida el rango de 12 meses.
       tags:
         - Acción Mejora
   /accion-mejora-estado:
@@ -1670,6 +1759,68 @@ tags: []
 servers: []
 components:
   schemas:
+    ActualizarFechaAperturaDto:
+      type: object
+      properties:
+        fecha_apertura:
+          type: string
+          description: >-
+            Nueva fecha de apertura/inicio del plan (ISO 8601). Debe ser un día
+            hábil.
+          example: '2026-12-01T05:00:00.000Z'
+        usuario_id:
+          type: number
+          description: Id (tercero) de quien hace el cambio.
+          example: 1234
+        usuario_rol:
+          type: string
+          description: >-
+            Rol con el que actúa. Solo JEFE_CONTROL_INTERNO puede cambiar la
+            fecha.
+          example: JEFE_CONTROL_INTERNO
+      required:
+        - fecha_apertura
+        - usuario_id
+        - usuario_rol
+    AccionMejoraDto:
+      type: object
+      properties:
+        plan_mejoramiento_id:
+          type: string
+          description: Id del plan de mejoramiento (obligatorio al crear).
+        hallazgo_id:
+          type: string
+          description: Id del hallazgo (obligatorio al crear).
+        causa:
+          type: string
+        descripcion:
+          type: string
+        tipo_id:
+          type: number
+        nombre_indicador:
+          type: string
+        formula_indicador:
+          type: string
+        meta:
+          type: string
+        fecha_inicio:
+          type: string
+          description: Se ignora y se reemplaza por la apertura del plan.
+        fecha_fin:
+          type: string
+          description: >-
+            Fecha límite de ejecución (ISO 8601): entre la apertura del plan y
+            12 meses después. Obligatoria al crear.
+        en_revision:
+          type: boolean
+        creado_por_id:
+          type: number
+        creado_por_rol:
+          type: string
+        modificado_por_id:
+          type: number
+        modificado_por_rol:
+          type: string
     CrearComentarioAccionDto:
       type: object
       properties:
