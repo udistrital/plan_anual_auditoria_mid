@@ -10,6 +10,7 @@ import {
   FiltrosEjecutor,
   PlanDependencia,
 } from './ejecutor-dependencia.model';
+import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
 
 const { TIPO_PARAMETRO } = environment;
 
@@ -114,6 +115,8 @@ export class EjecutorDependenciaService {
         usuario_documento: datos?.documento ?? null,
         usuario_correo: datos?.correo ?? null,
         fecha_asignacion: r.fecha_asignacion ?? null,
+        fecha_inicio: r.fecha_inicio ?? null,
+        fecha_fin: r.fecha_fin ?? null,
       });
     }
 
@@ -329,7 +332,7 @@ export class EjecutorDependenciaService {
           this.documentoDeTercero(usuarioId),
         ]);
         map.set(usuarioId, {
-          nombre: tercero?.NombreCompleto ?? `Usuario ${usuarioId}`,
+          nombre: nombreTercero(tercero) || `Usuario ${usuarioId}`,
           correo: tercero?.UsuarioWSO2 ?? null,
           documento,
         });
