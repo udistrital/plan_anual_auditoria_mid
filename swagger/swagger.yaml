@@ -1553,7 +1553,7 @@ paths:
         hallazgos y observaciones de su plan.
       tags:
         - Formulación de Planes
-  /plan-mejoramiento/formulacion/ejecutor/{usuarioId}/resumen:
+  /plan-mejoramiento/formulacion/ejecutor/resumen/{usuarioId}:
     get:
       operationId: FormulacionPlanesController_getResumenEjecutor
       parameters:

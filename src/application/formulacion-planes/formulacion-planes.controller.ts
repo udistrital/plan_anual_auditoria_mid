@@ -119,7 +119,7 @@ export class FormulacionPlanesController {
     }
   }
 
-  @Get('ejecutor/:usuarioId/resumen')
+  @Get('ejecutor/resumen/:usuarioId')
   @ApiOperation({
     summary:
       'Conteos de auditorías finalizadas de las dependencias donde la persona es ejecutor, por estado de su plan.',
