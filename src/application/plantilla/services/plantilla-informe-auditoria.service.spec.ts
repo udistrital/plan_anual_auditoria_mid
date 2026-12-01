@@ -1,5 +1,6 @@
 import { PlantillaInformeAuditoriaService } from './plantilla-informe-auditoria.service';
 import { environment } from 'src/config/configuration';
+import { of } from 'rxjs';
 
 describe('PlantillaInformeAuditoriaService', () => {
   const auditoriaCrudService = { traerDataCrud: jest.fn() };
@@ -54,6 +55,32 @@ describe('PlantillaInformeAuditoriaService', () => {
     });
   });
 
+  describe('seleccionarFechaEmision', () => {
+    it('usa la fecha final modificada en lugar de la preliminar', () => {
+      expect(
+        (servicio as any).seleccionarFechaEmision(
+          {
+            fecha_emision: '2024-01-01T00:00:00.000Z',
+            fecha_emision_final: '2026-11-28T00:00:00.000Z',
+          },
+          false,
+        ),
+      ).toEqual(['2026', '11', '28']);
+    });
+
+    it('mantiene la fecha preliminar para el informe preliminar', () => {
+      expect(
+        (servicio as any).seleccionarFechaEmision(
+          {
+            fecha_emision: '2025-03-14T00:00:00.000Z',
+            fecha_emision_final: '2026-11-28T00:00:00.000Z',
+          },
+          true,
+        ),
+      ).toEqual(['2025', '03', '14']);
+    });
+  });
+
   describe('reestructurarTemas', () => {
     it('limpia descripciones vacías de temas y subtemas', async () => {
       const temas = [
@@ -84,6 +111,47 @@ describe('PlantillaInformeAuditoriaService', () => {
   });
 
   describe('obtenerObservacionesPorHallazgo', () => {
+    it('distingue una consulta exitosa sin observaciones de una consulta fallida', async () => {
+      auditoriaCrudService.traerDataCrud.mockResolvedValue({ Data: [] });
+      await expect(
+        (servicio as any).obtenerObservacionesPorHallazgo([{ _id: 'h1' }]),
+      ).resolves.toEqual({
+        respuestasPorHallazgo: new Map(),
+        observacionesAuditorPorHallazgo: new Map(),
+      });
+
+      auditoriaCrudService.traerDataCrud.mockRejectedValue(new Error('CRUD no disponible'));
+      await expect(
+        (servicio as any).obtenerObservacionesPorHallazgo([{ _id: 'h1' }]),
+      ).rejects.toThrow('No se pudieron consultar las observaciones para el informe');
+    });
+
+    it('falla la generación si Nuxeo no entrega el documento de una observación', async () => {
+      auditoriaCrudService.traerDataCrud.mockResolvedValue({
+        Data: [
+          {
+            hallazgo_id: 'h1',
+            usuario_rol: 'AUDITOR',
+            observacion: 'NuxeoEnlace:uuid-1',
+          },
+        ],
+      });
+      const nuxeoService = { obtenerPorUUID: jest.fn().mockReturnValue(of('')) };
+      const serviceWithNuxeo = new PlantillaInformeAuditoriaService(
+        {} as any,
+        auditoriaCrudService as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        nuxeoService as any,
+      );
+
+      await expect(
+        (serviceWithNuxeo as any).obtenerObservacionesPorHallazgo([{ _id: 'h1' }]),
+      ).rejects.toThrow('El gestor documental no devolvió contenido para el documento uuid-1');
+      expect(nuxeoService.obtenerPorUUID).toHaveBeenCalledWith('uuid-1');
+    });
+
     it('incluye la observación del auditor aunque no tenga dependencia asociada', async () => {
       auditoriaCrudService.traerDataCrud.mockResolvedValue({
         Data: [

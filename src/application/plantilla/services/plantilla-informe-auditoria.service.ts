@@ -95,8 +95,7 @@ export class PlantillaInformeAuditoriaService {
         observacionesAuditorPorHallazgo,
       );
       const esPreliminar = await this.esInformePreliminar(auditoria._id);
-      // Fecha de emisión según el tipo de informe (issue #958): la preliminar usa fecha_emision,
-      // la final usa fecha_emision_final. No se sustituye una por la otra.
+      // La preliminar usa fecha_emision y la final usa fecha_emision_final.
       const [anio, mes, dia] = this.seleccionarFechaEmision(informe, esPreliminar);
       const tituloInforme = this.generarTituloInforme(
         auditoria.tipo_evaluacion_id,
@@ -189,13 +188,9 @@ export class PlantillaInformeAuditoriaService {
   }
 
   /**
-   * Devuelve [año, mes, dia] de la fecha de emisión según el tipo de informe (issue #958).
    * - Preliminar: usa informe.fecha_emision.
-   * - Final: usa informe.fecha_emision_final; si no existe, hace respaldo con fecha_emision.
-   *
-   * La fecha de emisión final es OPCIONAL: el Jefe OCI puede aprobar sin fijarla (modal del front).
-   * Cuando no está, el informe final se genera con la fecha preliminar como respaldo, de modo que
-   * el documento siempre sea consultable/generable (incluye registros anteriores al issue #958).
+   * - Final: usa informe.fecha_emision_final; si no existe, usa fecha_emision solo para compatibilidad
+   *   con registros históricos.
    */
   private seleccionarFechaEmision(
     informe: any,
@@ -311,8 +306,7 @@ export class PlantillaInformeAuditoriaService {
       return { respuestasPorHallazgo, observacionesAuditorPorHallazgo };
     }
 
-    // Las respuestas son un añadido al informe: si fallan, el documento debe generarse igual.
-    let observaciones: any[] = [];
+    let observaciones: any[];
     try {
       const params = {
         query: `hallazgo_id__in:${ids.join('|')},activo:true`,
@@ -323,13 +317,15 @@ export class PlantillaInformeAuditoriaService {
         null,
         params,
       );
-      observaciones = respuesta?.Data ?? [];
+      if (!Array.isArray(respuesta?.Data)) {
+        throw new Error('La consulta de observaciones no devolvió una lista de datos.');
+      }
+      observaciones = respuesta.Data;
     } catch (error) {
-      console.error(
-        'No se pudieron obtener las observaciones para las respuestas por dependencia:',
-        error,
+      const detalle = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        `No se pudieron consultar las observaciones para el informe: ${detalle}`,
       );
-      return { respuestasPorHallazgo, observacionesAuditorPorHallazgo };
     }
 
     const cacheDependencia = new Map<number, string>();
@@ -341,22 +337,30 @@ export class PlantillaInformeAuditoriaService {
       const esObservacionAuditor = ROLES_AUDITOR.has(obs.usuario_rol);
       const dependenciasIds: number[] = esObservacionAuditor
         ? []
-        : Array.isArray(obs.dependencia_id)
-          ? Array.from(new Set<number>(obs.dependencia_id))
-          : [];
+        : this.normalizarDependenciaIds(obs.dependencia_id);
       if (!esObservacionAuditor && !dependenciasIds.length) continue;
 
       let contenido = '';
       try {
-        contenido = await resolverTextoEnriquecido(obs.observacion, (uuid) =>
-          firstValueFrom(this.nuxeoService.obtenerPorUUID(uuid)),
+        contenido = await resolverTextoEnriquecido(
+          obs.observacion,
+          async (uuid) => {
+            const documento = await firstValueFrom(
+              this.nuxeoService.obtenerPorUUID(uuid),
+            );
+            if (typeof documento !== 'string' || !documento.trim()) {
+              throw new Error(
+                `El gestor documental no devolvió contenido para el documento ${uuid}.`,
+              );
+            }
+            return documento;
+          },
         );
       } catch (error) {
-        console.error(
-          `No se pudo resolver el contenido de una observación del hallazgo ${hallazgoId}:`,
-          error,
+        const detalle = error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `No se pudo recuperar una observación del hallazgo ${hallazgoId}: ${detalle}`,
         );
-        continue;
       }
       if (esHtmlVacio(contenido)) continue;
 
@@ -383,6 +387,17 @@ export class PlantillaInformeAuditoriaService {
     }
 
     return { respuestasPorHallazgo, observacionesAuditorPorHallazgo };
+  }
+
+  private normalizarDependenciaIds(valor: unknown): number[] {
+    const valores = Array.isArray(valor) ? valor : valor == null ? [] : [valor];
+    return Array.from(
+      new Set(
+        valores
+          .map(Number)
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    );
   }
 
   /** Nombre de la dependencia por id, con caché para no repetir llamadas a Oikos. */
