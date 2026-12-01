@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
@@ -98,16 +99,58 @@ export class FormulacionPlanesService {
     private readonly auditoriaCrudService: AuditoriaCrudService,
     private readonly tercerosHelper: TercerosHelperService,
     private readonly dominiosService: DominiosService,
+    private readonly ejecutorDependenciaService: EjecutorDependenciaService,
   ) {}
 
   // ── Auditado ──────────────────────────────────────────────
 
   /** Conteos de la vigencia para los indicadores y los chips de acceso rápido. */
   async getResumen(personaId: number, cargoId: number, query: any) {
-    const { total_auditorias, por_estado } = await this.consultarConteos(
+    const dependenciaIds = await this.tercerosHelper.getDependenciasByPersona(
       personaId,
       cargoId,
+    );
+    return this.resumenPorDependencias(dependenciaIds, query);
+  }
+
+  /**
+   * Conteos del Ejecutor: mismas tarjetas que el auditado, pero
+   * limitadas a los planes que se le asignaron como ejecutor (ejecutor_plan),
+   * no a todos los de su dependencia.
+   */
+  async getResumenEjecutor(usuarioId: number, query: any) {
+    const planIds =
+      await this.ejecutorDependenciaService.getPlanIdsDeEjecutor(usuarioId);
+    const { total_auditorias, por_estado } = await this.consultarConteos(
+      [],
       this.parsearFiltros(query),
+      { plan_ids: planIds.join('|') },
+    );
+    const sumar = this.sumadorPorEstado(
+      por_estado.map((e) => [e.estado_id, e.cantidad]),
+    );
+    return {
+      Success: true,
+      Status: 200,
+      Message: 'Consulta de resumen exitosa.',
+      Data: {
+        // Para el ejecutor "auditorías finalizadas" = planes asignados que
+        // además tienen la auditoría finalizada (lo que cuenta el CRUD).
+        auditorias_finalizadas: total_auditorias,
+        sin_formular: sumar([...ESTADOS_POR_GRUPO.sin_formular, null]),
+        en_formulacion: sumar(ESTADOS_POR_GRUPO.en_formulacion),
+        en_revision: sumar(ESTADOS_POR_GRUPO.en_revision),
+        aprobados: sumar(ESTADOS_POR_GRUPO.aprobados),
+      },
+    };
+  }
+
+  /** Resumen a partir de una lista de dependencias ya resuelta. */
+  private async resumenPorDependencias(dependenciaIds: number[], query: any) {
+    const { total_auditorias, por_estado } = await this.consultarConteos(
+      dependenciaIds,
+      this.parsearFiltros(query),
+      { dependencia_ids: dependenciaIds.join('|') },
     );
     // El CRUD cuenta; aquí solo se suman sus conteos según el grupo de cada estado
     const sumar = this.sumadorPorEstado(
@@ -129,23 +172,21 @@ export class FormulacionPlanesService {
     };
   }
 
-  /** Conteos del auditado: auditorías de sus dependencias. */
+  /**
+   * Conteos del auditado (por dependencias) o del ejecutor (por planes
+   * asignados), calculados en el CRUD. `alcance` indica cuál de los dos filtros
+   * se envía; una lista vacía en cualquiera devuelve cero sin consultar.
+   */
   private async consultarConteos(
-    personaId: number,
-    cargoId: number,
+    dependenciaIds: number[],
     filtros: FiltrosFormulacion,
+    alcance: { dependencia_ids?: string; plan_ids?: string },
   ): Promise<ConteosPorEstado> {
     if (!filtros.vigencia_id || !filtros.tipo_evaluacion_id) return SIN_CONTEOS;
-
-    const dependenciaIds = await this.tercerosHelper.getDependenciasByPersona(
-      personaId,
-      cargoId,
-    );
-    if (!dependenciaIds?.length) return SIN_CONTEOS;
-
-    return this.consultarConteosCrud(filtros, {
-      dependencia_ids: dependenciaIds.join('|'),
-    });
+    if (alcance.dependencia_ids === '' || alcance.plan_ids === '') {
+      return SIN_CONTEOS;
+    }
+    return this.consultarConteosCrud(filtros, alcance);
   }
 
   /**
@@ -154,7 +195,11 @@ export class FormulacionPlanesService {
    */
   private async consultarConteosCrud(
     filtros: FiltrosFormulacion,
-    alcance: { dependencia_ids?: string; auditor_id?: number },
+    alcance: {
+      dependencia_ids?: string;
+      auditor_id?: number;
+      plan_ids?: string;
+    },
   ): Promise<ConteosPorEstado> {
     const res = await this.auditoriaCrudService.traerDataCrud(
       'resumen-plan-mejoramiento',
@@ -171,15 +216,113 @@ export class FormulacionPlanesService {
 
   /** Auditorías finalizadas del auditado con el estado de su plan, filtradas y paginadas. */
   async getAll(personaId: number, cargoId: number, query: any) {
+    const dependenciaIds = await this.tercerosHelper.getDependenciasByPersona(
+      personaId,
+      cargoId,
+    );
+    return this.listaPorDependencias(dependenciaIds, query);
+  }
+
+  /**
+   * Auditorías finalizadas del Ejecutor (issue #963): misma tabla que el
+   * auditado, pero limitada a los planes que se le asignaron como ejecutor
+   * (tabla puente ejecutor_plan), no a todos los de su dependencia.
+   */
+  async getAllEjecutor(usuarioId: number, query: any) {
+    // La resolución de "qué planes tiene asignados el ejecutor" vive en el módulo
+    // ejecutor-dependencia (ejecutor_dependencia -> ejecutor_plan). Aquí solo se
+    // arman las filas de formulación a partir de esos planes.
+    const planIds =
+      await this.ejecutorDependenciaService.getPlanIdsDeEjecutor(usuarioId);
+    return this.listaPorPlanes(planIds, query);
+  }
+
+  /** Lista (tabla) de los planes asignados al ejecutor, filtrada y paginada. */
+  private async listaPorPlanes(planIds: string[], query: any) {
+    const filtros = this.parsearFiltros(query);
+    if (
+      !filtros.vigencia_id ||
+      !filtros.tipo_evaluacion_id ||
+      !planIds.length
+    ) {
+      return this.respuestaFilas([], 0);
+    }
+
+    const { auditorias, planPorAuditoria } = await this.auditoriasDePlanes(
+      planIds,
+      filtros,
+    );
+    const { pagina, total } = this.filtrarYPaginar(
+      auditorias,
+      planPorAuditoria,
+      filtros,
+    );
+    // Igual que el auditado: solo se arman las filas de la página pedida.
+    return this.respuestaFilas(
+      await this.construirFilas(pagina, planPorAuditoria),
+      total,
+    );
+  }
+
+  /**
+   * Auditorías finalizadas y su plan, restringidas a los planes asignados al
+   * ejecutor (ejecutor_plan). Devuelve lo necesario para armar las filas: la
+   * lista de auditorías y el mapa auditoría -> plan asignado.
+   */
+  private async auditoriasDePlanes(
+    planIds: string[],
+    filtros: FiltrosFormulacion,
+  ): Promise<{ auditorias: any[]; planPorAuditoria: Map<string, any> }> {
+    const vacio = { auditorias: [], planPorAuditoria: new Map() };
+
+    // Planes asignados vigentes; de ahí salen las auditorías a consultar.
+    const planesRes = await this.auditoriaCrudService.traerDataCrud(
+      'plan-mejoramiento',
+      null,
+      {
+        query: `_id__in:${planIds.join('|')},activo:true`,
+        fields: '_id,auditoria_id,estado_id,fecha_limite',
+        limit: 0,
+      },
+    );
+    const planes: any[] = planesRes?.Data ?? [];
+    if (planes.length === 0) return vacio;
+
+    const auditoriaIds = [
+      ...new Set(
+        planes.map((p) => this.idDeRef(p.auditoria_id)).filter(Boolean),
+      ),
+    ] as string[];
+
+    // Auditorías finalizadas (de la vigencia/tipo) de esos planes.
+    const auditoriasRes = await this.auditoriaService.getByIds(auditoriaIds, {
+      query: this.queryAuditoriasFinalizadas(filtros),
+      limit: 0,
+    });
+    const auditorias: any[] = auditoriasRes?.Data ?? [];
+    if (auditorias.length === 0) return vacio;
+
+    // Mapa auditoría -> plan, restringido a los planes asignados.
+    const planPorAuditoria = new Map<string, any>();
+    for (const plan of planes) {
+      const auditoriaId = this.idDeRef(plan.auditoria_id);
+      if (auditoriaId && !planPorAuditoria.has(auditoriaId)) {
+        planPorAuditoria.set(auditoriaId, plan);
+      }
+    }
+    return { auditorias, planPorAuditoria };
+  }
+
+  /** Lista de auditorías finalizadas a partir de una lista de dependencias. */
+  private async listaPorDependencias(dependenciaIds: number[], query: any) {
     const filtros = this.parsearFiltros(query);
     if (!filtros.vigencia_id || !filtros.tipo_evaluacion_id) {
       return this.respuestaFilas([], 0);
     }
 
     // Mismo criterio que la tabla de planes: auditorías de la dependencia con informe final aprobado
-    const auditoriasRes = await this.auditoriaService.getByDependencia(
-      personaId,
-      cargoId,
+    const auditoriasRes = await this.auditoriaService.getByDependenciaIds(
+      dependenciaIds,
       { query: this.queryAuditoriasFinalizadas(filtros), limit: 0 },
     );
     const auditorias: any[] = auditoriasRes?.Data ?? [];

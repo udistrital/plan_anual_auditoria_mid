@@ -119,6 +119,88 @@ export class FormulacionPlanesController {
     }
   }
 
+  @Get('ejecutor/:usuarioId/resumen')
+  @ApiOperation({
+    summary:
+      'Conteos de auditorías finalizadas de las dependencias donde la persona es ejecutor, por estado de su plan.',
+  })
+  @ApiParam({
+    name: 'usuarioId',
+    required: true,
+    description: 'ID de la persona (tercero) con rol Ejecutor.',
+  })
+  @ApiQuery({ name: 'vigencia_id', required: true })
+  @ApiQuery({ name: 'tipo_evaluacion_id', required: true })
+  @ApiResponse({ status: 200, description: 'Resumen obtenido con éxito.' })
+  @ApiResponse({ status: 404, description: 'Error en la consulta.' })
+  async getResumenEjecutor(
+    @Res() res: any,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Query() queryParams: any,
+  ) {
+    try {
+      const data = await this.formulacionPlanesService.getResumenEjecutor(
+        usuarioId,
+        queryParams,
+      );
+      res.status(HttpStatus.OK).json(data);
+    } catch (error) {
+      res.status(HttpStatus.NOT_FOUND).json({
+        Success: false,
+        Status: HttpStatus.NOT_FOUND,
+        Message: 'Error en servicio GetResumenEjecutor.',
+        Data: error.message,
+      });
+    }
+  }
+
+  @Get('ejecutor/:usuarioId')
+  @ApiOperation({
+    summary:
+      'Lista las auditorías finalizadas de las dependencias donde la persona es ejecutor, con el estado de su plan.',
+  })
+  @ApiParam({
+    name: 'usuarioId',
+    required: true,
+    description: 'ID de la persona (tercero) con rol Ejecutor.',
+  })
+  @ApiQuery({ name: 'vigencia_id', required: true })
+  @ApiQuery({ name: 'tipo_evaluacion_id', required: true })
+  @ApiQuery({
+    name: 'estado_ids',
+    required: false,
+    description: 'Estados del plan separados por coma.',
+  })
+  @ApiQuery({
+    name: 'busqueda',
+    required: false,
+    description: 'Texto sobre dependencia o título.',
+  })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiResponse({ status: 200, description: 'Lista obtenida con éxito.' })
+  @ApiResponse({ status: 404, description: 'Error en la consulta.' })
+  async getAllEjecutor(
+    @Res() res: any,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Query() queryParams: any,
+  ) {
+    try {
+      const data = await this.formulacionPlanesService.getAllEjecutor(
+        usuarioId,
+        queryParams,
+      );
+      res.status(HttpStatus.OK).json(data);
+    } catch (error) {
+      res.status(HttpStatus.NOT_FOUND).json({
+        Success: false,
+        Status: HttpStatus.NOT_FOUND,
+        Message: 'Error en servicio GetAllEjecutor.',
+        Data: error.message,
+      });
+    }
+  }
+
   @Get('auditor/:personaId/resumen')
   @ApiOperation({
     summary:

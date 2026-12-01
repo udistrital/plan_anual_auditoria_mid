@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { of } from 'rxjs';
 import { FormulacionPlanesService } from './formulacion-planes.service';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
@@ -108,6 +109,16 @@ const respuestasPorConsulta: Record<string, any[]> = {
       estado_id: environment.ACCION_MEJORA_ESTADO.RECHAZADA,
     },
   ],
+  // Flujo del ejecutor: EjecutorDependenciaService.getPlanIdsDeEjecutor ya
+  // devuelve los plan ids; aquí solo se arma la fila consultando el plan por _id__in.
+  'plan-mejoramiento|_id__in:p2': [
+    {
+      _id: 'p2',
+      auditoria_id: 'a2',
+      estado_id: ESTADO.CREANDO_PLAN_MEJORAMIENTO,
+      fecha_limite: '2025-02-14T10:00:00Z',
+    },
+  ],
 };
 
 /**
@@ -150,7 +161,12 @@ const conteosCrud = {
 
 describe('FormulacionPlanesService', () => {
   let service: FormulacionPlanesService;
-  const auditoriaService = { getByDependencia: jest.fn(), getAll: jest.fn() };
+  const auditoriaService = {
+    getByDependencia: jest.fn(),
+    getByDependenciaIds: jest.fn(),
+    getByIds: jest.fn(),
+    getAll: jest.fn(),
+  };
   const auditoriaCrudService = {
     traerDataCrud: jest.fn((endpoint: string, _id: any, params: any) => {
       if (endpoint === 'resumen-plan-mejoramiento') {
@@ -169,12 +185,15 @@ describe('FormulacionPlanesService', () => {
     }),
   };
   const getDependenciasByPersona = jest.fn();
+  // La resolución de planes del ejecutor vive en EjecutorDependenciaService.
+  const getPlanIdsDeEjecutor = jest.fn();
   const query = { vigencia_id: '1', tipo_evaluacion_id: '6770' };
 
   beforeEach(async () => {
-    auditoriaService.getByDependencia.mockResolvedValue({
+    auditoriaService.getByDependenciaIds.mockResolvedValue({
       Data: auditorias.map((a) => ({ ...a })),
     });
+    auditoriaService.getByDependenciaIds.mockClear();
     auditoriaService.getByDependencia.mockClear();
     auditoriaService.getAll.mockResolvedValue({
       Data: auditoriasInstitucion.map((a) => ({ ...a })),
@@ -182,6 +201,12 @@ describe('FormulacionPlanesService', () => {
     auditoriaService.getAll.mockClear();
     auditoriaCrudService.traerDataCrud.mockClear();
     getDependenciasByPersona.mockReset().mockResolvedValue([32, 45]);
+    // Por defecto el ejecutor tiene el plan p2 asignado.
+    getPlanIdsDeEjecutor.mockReset().mockResolvedValue(['p2']);
+    // El ejecutor parte de los planes asignados: su auditoría es a2 (plan p2).
+    auditoriaService.getByIds.mockReset().mockResolvedValue({
+      Data: [auditorias[0]], // a2
+    });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -196,6 +221,10 @@ describe('FormulacionPlanesService', () => {
               .fn()
               .mockResolvedValue({ NombreCompleto: 'Pedro Fuentes' }),
           },
+        },
+        {
+          provide: EjecutorDependenciaService,
+          useValue: { getPlanIdsDeEjecutor },
         },
         {
           provide: DominiosService,
@@ -320,11 +349,75 @@ describe('FormulacionPlanesService', () => {
     const { Data } = await service.getAll(10, 312, {});
 
     expect(Data).toEqual([]);
-    expect(auditoriaService.getByDependencia).not.toHaveBeenCalledWith(
-      10,
-      312,
-      expect.anything(),
-    );
+    expect(auditoriaService.getByDependenciaIds).not.toHaveBeenCalled();
+  });
+
+  describe('vista del ejecutor', () => {
+    it('la lista del ejecutor son solo las auditorías de los planes que tiene asignados', async () => {
+      const { Data, MetaData } = await service.getAllEjecutor(77, query);
+
+      // Delega en EjecutorDependenciaService la resolución de los planes del ejecutor.
+      expect(getPlanIdsDeEjecutor).toHaveBeenCalledWith(77);
+      // De esos planes (p2) toma su auditoría (a2) por id.
+      expect(auditoriaService.getByIds).toHaveBeenCalledWith(
+        ['a2'],
+        expect.objectContaining({ limit: 0 }),
+      );
+      // No resuelve por dependencia (ya no carga todos los planes de la dependencia).
+      expect(auditoriaService.getByDependenciaIds).not.toHaveBeenCalled();
+      expect(Data.map((f) => f.auditoria_id)).toEqual(['a2']);
+      expect(Data[0].plan_mejoramiento_id).toBe('p2');
+      expect(MetaData.Count).toBe(1);
+    });
+
+    it('el resumen del ejecutor pide al CRUD los conteos de sus planes asignados', async () => {
+      getPlanIdsDeEjecutor.mockResolvedValueOnce(['p2', 'p9']);
+
+      const { Data } = await service.getResumenEjecutor(77, query);
+
+      // Delega en EjecutorDependenciaService la resolución de los planes.
+      expect(getPlanIdsDeEjecutor).toHaveBeenCalledWith(77);
+      // El conteo se calcula en el CRUD con el alcance plan_ids (sin armar filas).
+      expect(auditoriaCrudService.traerDataCrud).toHaveBeenCalledWith(
+        'resumen-plan-mejoramiento',
+        null,
+        {
+          vigencia_id: 1,
+          tipo_evaluacion_id: 6770,
+          estado_auditoria_id:
+            environment.AUDITORIA_ESTADO.APROBADO_INFORME_FINAL_JEFE,
+          plan_ids: 'p2|p9',
+        },
+      );
+      // No resuelve por dependencia ni arma la tabla de planes.
+      expect(auditoriaService.getByIds).not.toHaveBeenCalled();
+      expect(getDependenciasByPersona).not.toHaveBeenCalled();
+      // Agrupa igual que el auditado los conteos que devuelve el CRUD.
+      expect(Data).toEqual({
+        auditorias_finalizadas: 6,
+        sin_formular: 3,
+        en_formulacion: 2,
+        en_revision: 0,
+        aprobados: 1,
+      });
+    });
+
+    it('el resumen del ejecutor devuelve ceros sin consultar si no tiene planes', async () => {
+      getPlanIdsDeEjecutor.mockResolvedValueOnce([]);
+
+      const { Data } = await service.getResumenEjecutor(77, query);
+
+      expect(Data.auditorias_finalizadas).toBe(0);
+      expect(auditoriaCrudService.traerDataCrud).not.toHaveBeenCalled();
+    });
+
+    it('sin planes asignados devuelve lista vacía', async () => {
+      getPlanIdsDeEjecutor.mockResolvedValueOnce([]);
+      const { Data, MetaData } = await service.getAllEjecutor(999, query);
+      expect(Data).toEqual([]);
+      expect(MetaData.Count).toBe(0);
+      expect(auditoriaService.getByIds).not.toHaveBeenCalled();
+    });
   });
 
   describe('vista del auditor', () => {

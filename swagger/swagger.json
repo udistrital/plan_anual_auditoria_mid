@@ -2122,6 +2122,112 @@
         ]
       }
     },
+    "/plan-mejoramiento/formulacion/ejecutor/{usuarioId}/resumen": {
+      "get": {
+        "operationId": "FormulacionPlanesController_getResumenEjecutor",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID de la persona (tercero) con rol Ejecutor.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "tipo_evaluacion_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "vigencia_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen obtenido con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Conteos de auditorías finalizadas de las dependencias donde la persona es ejecutor, por estado de su plan.",
+        "tags": [
+          "Formulación de Planes"
+        ]
+      }
+    },
+    "/plan-mejoramiento/formulacion/ejecutor/{usuarioId}": {
+      "get": {
+        "operationId": "FormulacionPlanesController_getAllEjecutor",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID de la persona (tercero) con rol Ejecutor.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "busqueda",
+            "required": false,
+            "in": "query",
+            "description": "Texto sobre dependencia o título.",
+            "schema": {}
+          },
+          {
+            "name": "estado_ids",
+            "required": false,
+            "in": "query",
+            "description": "Estados del plan separados por coma.",
+            "schema": {}
+          },
+          {
+            "name": "tipo_evaluacion_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "vigencia_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista obtenida con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Lista las auditorías finalizadas de las dependencias donde la persona es ejecutor, con el estado de su plan.",
+        "tags": [
+          "Formulación de Planes"
+        ]
+      }
+    },
     "/plan-mejoramiento/formulacion/auditor/{personaId}/resumen": {
       "get": {
         "operationId": "FormulacionPlanesController_getResumenAuditor",
@@ -2254,100 +2360,6 @@
         ]
       }
     },
-    "/comentario-accion": {
-      "get": {
-        "operationId": "ComentarioAccionController_listar",
-        "parameters": [
-          {
-            "name": "rol",
-            "required": false,
-            "in": "query",
-            "description": "Código del rol con que consulta, para calcular MetaData.puede_comentar.",
-            "schema": {}
-          },
-          {
-            "name": "persona_id",
-            "required": false,
-            "in": "query",
-            "description": "Tercero que consulta, para calcular MetaData.puede_comentar.",
-            "schema": {}
-          },
-          {
-            "name": "offset",
-            "required": false,
-            "in": "query",
-            "description": "Desplazamiento (por defecto 0).",
-            "schema": {}
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Comentarios por página (1 a 100, por defecto 20).",
-            "schema": {}
-          },
-          {
-            "name": "accion_mejora_id",
-            "required": true,
-            "in": "query",
-            "description": "Id (ObjectId) de la acción de mejora cuyo foro se consulta.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Comentarios (Data puede ser []); MetaData: { Count, puede_comentar }."
-          },
-          "400": {
-            "description": "accion_mejora_id ausente o inválido, limit u offset inválidos."
-          },
-          "404": {
-            "description": "La acción de mejora no existe o está inactiva."
-          }
-        },
-        "summary": "Lista los comentarios del foro de una acción (más recientes primero) con autor, rol y dependencia, e indica si la persona puede comentar.",
-        "tags": [
-          "Foro de la acción de mejora"
-        ]
-      },
-      "post": {
-        "operationId": "ComentarioAccionController_publicar",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CrearComentarioAccionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Comentario creado, con autor, rol y dependencia resueltos."
-          },
-          "400": {
-            "description": "accion_mejora_id ausente o inválido, mensaje vacío o de más de 1000 caracteres, usuario o rol inválidos."
-          },
-          "403": {
-            "description": "El usuario no participa en el foro de esta acción."
-          },
-          "404": {
-            "description": "La acción de mejora no existe o está inactiva."
-          },
-          "502": {
-            "description": "El CRUD no registró el comentario."
-          }
-        },
-        "summary": "Publica un comentario en el foro de la acción. Pueden comentar las dependencias responsables y el personal de Control Interno.",
-        "tags": [
-          "Foro de la acción de mejora"
-        ]
-      }
-    },
     "/ejecutor-dependencia": {
       "get": {
         "operationId": "EjecutorDependenciaController_getEjecutores",
@@ -2451,6 +2463,100 @@
         "summary": "Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía ejecutor_plan).",
         "tags": [
           "Ejecutor por Dependencia"
+        ]
+      }
+    },
+    "/comentario-accion": {
+      "get": {
+        "operationId": "ComentarioAccionController_listar",
+        "parameters": [
+          {
+            "name": "rol",
+            "required": false,
+            "in": "query",
+            "description": "Código del rol con que consulta, para calcular MetaData.puede_comentar.",
+            "schema": {}
+          },
+          {
+            "name": "persona_id",
+            "required": false,
+            "in": "query",
+            "description": "Tercero que consulta, para calcular MetaData.puede_comentar.",
+            "schema": {}
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Desplazamiento (por defecto 0).",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Comentarios por página (1 a 100, por defecto 20).",
+            "schema": {}
+          },
+          {
+            "name": "accion_mejora_id",
+            "required": true,
+            "in": "query",
+            "description": "Id (ObjectId) de la acción de mejora cuyo foro se consulta.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comentarios (Data puede ser []); MetaData: { Count, puede_comentar }."
+          },
+          "400": {
+            "description": "accion_mejora_id ausente o inválido, limit u offset inválidos."
+          },
+          "404": {
+            "description": "La acción de mejora no existe o está inactiva."
+          }
+        },
+        "summary": "Lista los comentarios del foro de una acción (más recientes primero) con autor, rol y dependencia, e indica si la persona puede comentar.",
+        "tags": [
+          "Foro de la acción de mejora"
+        ]
+      },
+      "post": {
+        "operationId": "ComentarioAccionController_publicar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearComentarioAccionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comentario creado, con autor, rol y dependencia resueltos."
+          },
+          "400": {
+            "description": "accion_mejora_id ausente o inválido, mensaje vacío o de más de 1000 caracteres, usuario o rol inválidos."
+          },
+          "403": {
+            "description": "El usuario no participa en el foro de esta acción."
+          },
+          "404": {
+            "description": "La acción de mejora no existe o está inactiva."
+          },
+          "502": {
+            "description": "El CRUD no registró el comentario."
+          }
+        },
+        "summary": "Publica un comentario en el foro de la acción. Pueden comentar las dependencias responsables y el personal de Control Interno.",
+        "tags": [
+          "Foro de la acción de mejora"
         ]
       }
     }
