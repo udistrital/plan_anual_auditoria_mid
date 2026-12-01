@@ -27,6 +27,13 @@ export const defaultConfig = {
     LIMITE_MAXIMO: 100,
   },
 
+  // Fechas del plan de mejoramiento (#959): iguales en todos los ambientes
+  PLAN_MEJORAMIENTO_FECHAS: {
+    // Único rol que modifica la fecha de inicio del plan (además debe ser jefe de la dependencia OCI)
+    ROL_MODIFICA_INICIO: 'JEFE_CONTROL_INTERNO',
+    // La fecha límite de ejecución de cada acción no supera la apertura del plan más estos meses
+    MESES_MAXIMOS_EJECUCION: 12,
+  },
   // Registro de auditorías externas (#953): valores iguales en todos los ambientes
   AUDITORIA_EXTERNA: {
     // Roles (códigos) que pueden registrar una auditoría externa
