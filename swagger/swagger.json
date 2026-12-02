@@ -2299,6 +2299,112 @@
         ]
       }
     },
+    "/plan-mejoramiento/formulacion/ejecutor/resumen/{usuarioId}": {
+      "get": {
+        "operationId": "FormulacionPlanesController_getResumenEjecutor",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID de la persona (tercero) con rol Ejecutor.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "tipo_evaluacion_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "vigencia_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen obtenido con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Conteos de auditorías finalizadas de las dependencias donde la persona es ejecutor, por estado de su plan.",
+        "tags": [
+          "Formulación de Planes"
+        ]
+      }
+    },
+    "/plan-mejoramiento/formulacion/ejecutor/{usuarioId}": {
+      "get": {
+        "operationId": "FormulacionPlanesController_getAllEjecutor",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID de la persona (tercero) con rol Ejecutor.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "busqueda",
+            "required": false,
+            "in": "query",
+            "description": "Texto sobre dependencia o título.",
+            "schema": {}
+          },
+          {
+            "name": "estado_ids",
+            "required": false,
+            "in": "query",
+            "description": "Estados del plan separados por coma.",
+            "schema": {}
+          },
+          {
+            "name": "tipo_evaluacion_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "vigencia_id",
+            "required": true,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista obtenida con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Lista las auditorías finalizadas de las dependencias donde la persona es ejecutor, con el estado de su plan.",
+        "tags": [
+          "Formulación de Planes"
+        ]
+      }
+    },
     "/plan-mejoramiento/formulacion/auditor/{personaId}/resumen": {
       "get": {
         "operationId": "FormulacionPlanesController_getResumenAuditor",
@@ -2428,6 +2534,112 @@
         "summary": "Lista las auditorías finalizadas que revisa el auditor con el estado, plazo y avance de dictamen de su plan.",
         "tags": [
           "Formulación de Planes"
+        ]
+      }
+    },
+    "/ejecutor-dependencia": {
+      "get": {
+        "operationId": "EjecutorDependenciaController_getEjecutores",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "busqueda",
+            "required": false,
+            "in": "query",
+            "description": "Texto sobre el nombre o código de la dependencia.",
+            "schema": {}
+          },
+          {
+            "name": "usuario_id",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "dependencia_id",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista obtenida con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Lista las dependencias con su(s) ejecutor(es) vigente(s), con nombre de dependencia y de usuario.",
+        "tags": [
+          "Ejecutor por Dependencia"
+        ]
+      }
+    },
+    "/ejecutor-dependencia/dependencia/{dependenciaId}/planes": {
+      "get": {
+        "operationId": "EjecutorDependenciaController_getPlanesPorDependencia",
+        "parameters": [
+          {
+            "name": "dependenciaId",
+            "required": true,
+            "in": "path",
+            "description": "Código de la dependencia.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista obtenida con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Planes de mejoramiento de la dependencia (cadena auditoría padre → auditoría → plan).",
+        "tags": [
+          "Ejecutor por Dependencia"
+        ]
+      }
+    },
+    "/ejecutor-dependencia/ejecutor/{usuarioId}/planes": {
+      "get": {
+        "operationId": "EjecutorDependenciaController_getPlanesPorEjecutor",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID del usuario (tercero) ejecutor.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista obtenida con éxito."
+          },
+          "404": {
+            "description": "Error en la consulta."
+          }
+        },
+        "summary": "Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía ejecutor_plan).",
+        "tags": [
+          "Ejecutor por Dependencia"
         ]
       }
     },
@@ -2629,112 +2841,6 @@
         "summary": "Consultar una auditoría externa con sus hallazgos, informe y plan",
         "tags": [
           "Auditoría externa"
-        ]
-      }
-    },
-    "/ejecutor-dependencia": {
-      "get": {
-        "operationId": "EjecutorDependenciaController_getEjecutores",
-        "parameters": [
-          {
-            "name": "offset",
-            "required": false,
-            "in": "query",
-            "schema": {}
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {}
-          },
-          {
-            "name": "busqueda",
-            "required": false,
-            "in": "query",
-            "description": "Texto sobre el nombre o código de la dependencia.",
-            "schema": {}
-          },
-          {
-            "name": "usuario_id",
-            "required": false,
-            "in": "query",
-            "schema": {}
-          },
-          {
-            "name": "dependencia_id",
-            "required": false,
-            "in": "query",
-            "schema": {}
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Lista obtenida con éxito."
-          },
-          "404": {
-            "description": "Error en la consulta."
-          }
-        },
-        "summary": "Lista las dependencias con su(s) ejecutor(es) vigente(s), con nombre de dependencia y de usuario.",
-        "tags": [
-          "Ejecutor por Dependencia"
-        ]
-      }
-    },
-    "/ejecutor-dependencia/dependencia/{dependenciaId}/planes": {
-      "get": {
-        "operationId": "EjecutorDependenciaController_getPlanesPorDependencia",
-        "parameters": [
-          {
-            "name": "dependenciaId",
-            "required": true,
-            "in": "path",
-            "description": "Código de la dependencia.",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Lista obtenida con éxito."
-          },
-          "404": {
-            "description": "Error en la consulta."
-          }
-        },
-        "summary": "Planes de mejoramiento de la dependencia (cadena auditoría padre → auditoría → plan).",
-        "tags": [
-          "Ejecutor por Dependencia"
-        ]
-      }
-    },
-    "/ejecutor-dependencia/ejecutor/{usuarioId}/planes": {
-      "get": {
-        "operationId": "EjecutorDependenciaController_getPlanesPorEjecutor",
-        "parameters": [
-          {
-            "name": "usuarioId",
-            "required": true,
-            "in": "path",
-            "description": "ID del usuario (tercero) ejecutor.",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Lista obtenida con éxito."
-          },
-          "404": {
-            "description": "Error en la consulta."
-          }
-        },
-        "summary": "Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía ejecutor_plan).",
-        "tags": [
-          "Ejecutor por Dependencia"
         ]
       }
     }

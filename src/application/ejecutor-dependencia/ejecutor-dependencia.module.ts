@@ -8,5 +8,6 @@ import { DominiosModule } from 'src/shared/utils/dominios/dominios.module';
   imports: [ServicesModule, DominiosModule],
   controllers: [EjecutorDependenciaController],
   providers: [EjecutorDependenciaService],
+  exports: [EjecutorDependenciaService],
 })
 export class EjecutorDependenciaModule {}

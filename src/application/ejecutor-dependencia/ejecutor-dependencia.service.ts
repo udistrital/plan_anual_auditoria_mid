@@ -142,13 +142,28 @@ export class EjecutorDependenciaService {
    * vista "mis planes" del usuario con rol Ejecutor.
    */
   async getPlanesPorEjecutor(usuarioId: number) {
+    const planIds = await this.getPlanIdsDeEjecutor(usuarioId);
+    if (planIds.length === 0) {
+      return this.respuestaPlanes([]);
+    }
+
+    const planes = await this.consultarPlanesPorIds(planIds);
+    await this.reemplazarCampos(planes);
+    return this.respuestaPlanes(planes);
+  }
+
+  /**
+   * IDs de los planes de mejoramiento asignados a la persona como ejecutor:
+   * asignaciones de dependencia vigentes (ejecutor_dependencia) -> filas vigentes
+   * de la tabla puente ejecutor_plan. Es la fuente única de "los planes del
+   * ejecutor"; otros módulos (p. ej. Formulación de Planes) la reutilizan.
+   */
+  async getPlanIdsDeEjecutor(usuarioId: number): Promise<string[]> {
     // 1. Asignaciones de dependencia vigentes del usuario.
     const asignaciones = await this.consultarAsignacionesVigentes({
       usuario_id: usuarioId,
     });
-    if (asignaciones.length === 0) {
-      return this.respuestaPlanes([]);
-    }
+    if (asignaciones.length === 0) return [];
     const ejecutorDependenciaIds = asignaciones.map((a) => String(a._id));
 
     // 2. Planes puente vigentes de esas asignaciones.
@@ -157,21 +172,13 @@ export class EjecutorDependenciaService {
       fields: 'plan_mejoramiento_id',
       limit: 0,
     });
-    const planIds = [
+    return [
       ...new Set(
         (puente?.Data ?? [])
           .map((p: any) => this.idDeRef(p.plan_mejoramiento_id))
           .filter(Boolean),
       ),
     ] as string[];
-    if (planIds.length === 0) {
-      return this.respuestaPlanes([]);
-    }
-
-    // 3. Datos de los planes.
-    const planes = await this.consultarPlanesPorIds(planIds);
-    await this.reemplazarCampos(planes);
-    return this.respuestaPlanes(planes);
   }
 
   private async resolverPlanesDeDependencia(
@@ -312,7 +319,9 @@ export class EjecutorDependenciaService {
   }
 
   /** Mapa id -> { nombre, correo, documento } de cada usuario ejecutor (TERCEROS). */
-  private async mapaDatosUsuario(usuarioIds: number[]): Promise<
+  private async mapaDatosUsuario(
+    usuarioIds: number[],
+  ): Promise<
     Map<
       number,
       { nombre: string; correo: string | null; documento: string | null }
@@ -342,9 +351,7 @@ export class EjecutorDependenciaService {
   }
 
   /** Número de documento de un tercero (datos_identificacion.Numero). */
-  private async documentoDeTercero(
-    terceroId: number,
-  ): Promise<string | null> {
+  private async documentoDeTercero(terceroId: number): Promise<string | null> {
     try {
       const resp = await this.tercerosService.traerData(
         'datos_identificacion',
@@ -355,7 +362,9 @@ export class EjecutorDependenciaService {
           limit: 1,
         },
       );
-      const registro = Array.isArray(resp) ? resp[0] : (resp?.Data?.[0] ?? resp);
+      const registro = Array.isArray(resp)
+        ? resp[0]
+        : (resp?.Data?.[0] ?? resp);
       return registro?.Numero ?? null;
     } catch {
       return null;

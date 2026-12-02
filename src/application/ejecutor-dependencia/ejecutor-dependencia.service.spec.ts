@@ -348,4 +348,27 @@ describe('EjecutorDependenciaService (mid)', () => {
       expect(consultaPuente).toBeUndefined();
     });
   });
+
+  // Fuente única de "los planes del ejecutor", reutilizada por Formulación de Planes.
+  describe('getPlanIdsDeEjecutor', () => {
+    it('devuelve los plan ids vigentes asignados al ejecutor', async () => {
+      await expect(service.getPlanIdsDeEjecutor(10)).resolves.toEqual(['p1']);
+
+      const consultaPuente = crud.traerDataCrud.mock.calls.find(
+        ([endpoint]) => endpoint === 'ejecutor-plan',
+      );
+      expect(consultaPuente?.[2]?.query).toContain(
+        'ejecutor_dependencia_id__in:ed1',
+      );
+      expect(consultaPuente?.[2]?.query).toContain('actual:true,activo:true');
+    });
+
+    it('devuelve vacío si el usuario no tiene asignaciones de dependencia', async () => {
+      await expect(service.getPlanIdsDeEjecutor(99)).resolves.toEqual([]);
+      const consultaPuente = crud.traerDataCrud.mock.calls.find(
+        ([endpoint]) => endpoint === 'ejecutor-plan',
+      );
+      expect(consultaPuente).toBeUndefined();
+    });
+  });
 });
