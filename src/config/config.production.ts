@@ -2,14 +2,16 @@ export const productionConfig = {
   ID_DEPENDENCIA_OCI: 32,
 
   PLANTILLA_CARGUE_MASIVO_AUDITORIAS: '54b6a092-d7d6-45bd-b06f-f6be22a2cdd6',
+  // TODO(#953): UUID en Nuxeo de plantilla_hallazgos_externos.xlsx (lo sube quien tenga acceso al gestor documental)
+  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '',
 
   PLANTILLAS: {
-    CARTA_PRESENTACION: '6aeeaf2fa22bb4e796aabf97',
+    CARTA_PRESENTACION: '6b05ea593d4a9dcdd15e8bfc',
     PROGRAMA_TRABAJO: '69970162f2322bbb590c4cd9',
     SOLICITUD_INFORMACION: '6aeeae23a22bb4e796aabf94',
     PLAN_ANUAL_AUDITORIA: '699624983a96467a89e4292f',
-    INFORME_AUDITORIA_INTERNA: '6aeead40a22bb4e796aabf91',
-    INFORME_SEGUIMIENTO: '6a1cb7ee94c94f4afae56bea',
+    INFORME_AUDITORIA_INTERNA: '6afb81df875cd12f06c7ef6a',
+    INFORME_SEGUIMIENTO: '6afb934c79ce5d3f23fe3c0f',
     PLAN_MEJORAMIENTO: '6a21cbd573276beecaede2dc'
   },
 
@@ -30,6 +32,18 @@ export const productionConfig = {
     AUDITORIA_INTERNA: 5246,
     SEGUIMIENTO: 5247,
     INFORME: 5248,
+    // TODO(#953): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros)
+    AUDITORIA_EXTERNA: 0,
+  },
+
+  ESTADO_AUDITORIA_EXTERNA: {
+    // TODO(#953): id del parámetro "Registrada" (lo crea el SQL de Parámetros)
+    REGISTRADA: 0,
+  },
+
+  DOCUMENTO: {
+    /** documento.tipo_id del informe final en PDF. */
+    TIPO_INFORME_FINAL: 5280,
   },
 
   MESES: {

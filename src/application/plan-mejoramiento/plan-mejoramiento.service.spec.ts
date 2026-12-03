@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { of } from 'rxjs';
 import { PlanMejoramientoService } from './plan-mejoramiento.service';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
+import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
 import { environment } from 'src/config/configuration';
 
@@ -55,6 +56,7 @@ describe('PlanMejoramientoService', () => {
       providers: [
         PlanMejoramientoService,
         { provide: AuditoriaCrudService, useValue: crud },
+        { provide: TercerosHelperService, useValue: { getDependenciasByPersona: jest.fn() } },
         {
           provide: DominiosService,
           useValue: {

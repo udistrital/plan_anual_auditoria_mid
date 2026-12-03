@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { lastValueFrom, forkJoin } from 'rxjs';
 import { environment } from 'src/config/configuration';
 import { AuditorService } from '../auditor/auditor.service';
@@ -7,6 +11,7 @@ import { Dominio } from 'src/shared/utils/dominios/dominio.model';
 import { unirListaNombresConComas } from 'src/utils/texto.utils';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
+import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
 
 const { TIPO_PARAMETRO } = environment;
 
@@ -39,23 +44,25 @@ export class AuditoriaService {
       param.startsWith('estado_id'),
     );
 
-    const queryPadreParts = queryParts.filter((param: string) =>
-      param.startsWith('tipo_evaluacion_id') ||
-      param.startsWith('dependencia_id') ||
-      param.startsWith('vigencia_id') ||
-      param.startsWith('macroproceso_id') ||
-      param.startsWith('proceso_id') ||
-      param.startsWith('auditoria_padre_id'),
+    const queryPadreParts = queryParts.filter(
+      (param: string) =>
+        param.startsWith('tipo_evaluacion_id') ||
+        param.startsWith('dependencia_id') ||
+        param.startsWith('vigencia_id') ||
+        param.startsWith('macroproceso_id') ||
+        param.startsWith('proceso_id') ||
+        param.startsWith('auditoria_padre_id'),
     );
 
-    const queryHijaParts = queryParts.filter((param: string) =>
-      !param.startsWith('tipo_evaluacion_id') &&
-      !param.startsWith('dependencia_id') &&
-      !param.startsWith('vigencia_id') &&
-      !param.startsWith('macroproceso_id') &&
-      !param.startsWith('proceso_id') &&
-      !param.startsWith('auditoria_padre_id') &&
-      !param.startsWith('estado_id'),
+    const queryHijaParts = queryParts.filter(
+      (param: string) =>
+        !param.startsWith('tipo_evaluacion_id') &&
+        !param.startsWith('dependencia_id') &&
+        !param.startsWith('vigencia_id') &&
+        !param.startsWith('macroproceso_id') &&
+        !param.startsWith('proceso_id') &&
+        !param.startsWith('auditoria_padre_id') &&
+        !param.startsWith('estado_id'),
     );
 
     // 👉 Sin filtros de padre: se consultan primero las hijas
@@ -72,9 +79,7 @@ export class AuditoriaService {
 
     // 2. Query auditorías padre
     const queryPadre = {
-      query: queryPadreParts
-        .join(',')
-        .replace('auditoria_padre_id', '_id'),
+      query: queryPadreParts.join(',').replace('auditoria_padre_id', '_id'),
       limit: 0,
       fields:
         '_id,titulo,tipo_evaluacion_id,macroproceso_id,proceso_id,dependencia_id',
@@ -232,22 +237,24 @@ export class AuditoriaService {
       (param: string) => !param.startsWith('estado_id'),
     );
 
-    const queryPadreParts = querySinEstado.filter((param: string) =>
-      param.startsWith('tipo_evaluacion_id') ||
-      param.startsWith('dependencia_id') ||
-      param.startsWith('vigencia_id') ||
-      param.startsWith('macroproceso_id') ||
-      param.startsWith('proceso_id') ||
-      param.startsWith('auditoria_padre_id'),
+    const queryPadreParts = querySinEstado.filter(
+      (param: string) =>
+        param.startsWith('tipo_evaluacion_id') ||
+        param.startsWith('dependencia_id') ||
+        param.startsWith('vigencia_id') ||
+        param.startsWith('macroproceso_id') ||
+        param.startsWith('proceso_id') ||
+        param.startsWith('auditoria_padre_id'),
     );
 
-    const queryHijaParts = querySinEstado.filter((param: string) =>
-      !param.startsWith('tipo_evaluacion_id') &&
-      !param.startsWith('dependencia_id') &&
-      !param.startsWith('vigencia_id') &&
-      !param.startsWith('macroproceso_id') &&
-      !param.startsWith('proceso_id') &&
-      !param.startsWith('auditoria_padre_id'),
+    const queryHijaParts = querySinEstado.filter(
+      (param: string) =>
+        !param.startsWith('tipo_evaluacion_id') &&
+        !param.startsWith('dependencia_id') &&
+        !param.startsWith('vigencia_id') &&
+        !param.startsWith('macroproceso_id') &&
+        !param.startsWith('proceso_id') &&
+        !param.startsWith('auditoria_padre_id'),
     );
 
     // 👉 Sin filtros de padre: se consultan primero las hijas
@@ -306,58 +313,75 @@ export class AuditoriaService {
       ...queryParams,
       query: nuevaQuery,
     };
-  
+
     const dataHijas = await this.auditoriaCrudService.traerDataCrud(
       'auditoria/auditor',
       personaId,
       queryHijas,
     );
-  
+
     const auditorias: any[] = dataHijas?.Data || [];
-  
+
     // 4. Map padres
     const padresMap = Object.fromEntries(
       auditoriasPadre.map((p) => [p._id, p]),
     );
-  
+
     // 5. Merge seguro
     let auditoriasUnidas = auditorias
-      .filter(
-        (a) => a?.auditoria_padre_id && padresMap[a.auditoria_padre_id],
-      )
+      .filter((a) => a?.auditoria_padre_id && padresMap[a.auditoria_padre_id])
       .map((a) => ({
         ...padresMap[a.auditoria_padre_id],
         ...a,
       }));
-  
+
     const result = {
       Data: auditoriasUnidas,
       MetaData: {
         Count: dataHijas?.MetaData?.Count || 0,
       },
     };
-  
+
     // 6. Enriquecimiento
     await this.enriquecerAuditorias(result.Data);
-  
+
     if (await this.identificarCampo(result)) {
       this.reemplazarCampos(result);
     }
-  
+
     return result;
   }
 
-  async getByDependencia(
-    personaId: number,
-    cargoId: number,
-    queryParams: any,
-  ) {
-    const dependenciaIds =
-      await this.tercerosHelper.getDependenciasByPersona(
-        personaId,
-        cargoId,
-      );
-  
+  async getByDependencia(personaId: number, cargoId: number, queryParams: any) {
+    const dependenciaIds = await this.tercerosHelper.getDependenciasByPersona(
+      personaId,
+      cargoId,
+    );
+    return this.getByDependenciaIds(dependenciaIds, queryParams);
+  }
+
+  /**
+   * Auditorías por una lista explícita de _id, reutilizando getAll (que ya
+   * enriquece nombres). Lo usa el flujo del Ejecutor, que parte de los planes
+   * que tiene asignados y necesita solo las auditorías de esos planes.
+   */
+  async getByIds(auditoriaIds: string[], queryParams: any) {
+    if (!auditoriaIds?.length) {
+      return { Data: [], MetaData: { Count: 0 } };
+    }
+    const queryBase = queryParams?.query ? `${queryParams.query},` : '';
+    return this.getAll({
+      ...queryParams,
+      query: `${queryBase}_id__in:${auditoriaIds.join('|')}`,
+    });
+  }
+
+  /**
+   * Igual que getByDependencia pero recibiendo ya la lista de dependencias. Lo
+   * usan los flujos que resuelven las dependencias por otra vía (p. ej. el rol
+   * Ejecutor, cuyas dependencias salen de ejecutor_dependencia).
+   */
+  async getByDependenciaIds(dependenciaIds: number[], queryParams: any) {
     // 👉 Sin dependencias → respuesta estándar
     if (!dependenciaIds?.length) {
       return {
@@ -365,50 +389,46 @@ export class AuditoriaService {
         MetaData: { Count: 0 },
       };
     }
-  
+
     const query = queryParams?.query || '';
     const queryParts = query ? query.split(',') : [];
-  
+
     const queryEstado = queryParts.find((param: string) =>
       param.startsWith('estado_id'),
     );
-  
+
     const tipoEvalParam = queryParts.find((param: string) =>
       param.startsWith('tipo_evaluacion_id'),
     );
-  
+
     const queryBase = queryParts.filter(
       (param: string) =>
         !param.startsWith('estado_id') &&
         !param.startsWith('tipo_evaluacion_id'),
     );
-  
+
     // 1. Query padres
     const dependenciaFilter = `dependencia_id__in:${dependenciaIds.join('|')}`;
-  
-    const queryPadreFinal = [
-      tipoEvalParam,
-      ...queryBase,
-      dependenciaFilter,
-    ]
+
+    const queryPadreFinal = [tipoEvalParam, ...queryBase, dependenciaFilter]
       .filter(Boolean)
       .join(',');
-  
+
     const queryPadre = {
       query: queryPadreFinal,
       limit: 0,
       fields:
         '_id,titulo,tipo_evaluacion_id,macroproceso_id,proceso_id,dependencia_id',
     };
-  
+
     const dataPadre = await this.auditoriaCrudService.traerDataCrud(
       'auditoria-padre',
       null,
       queryPadre,
     );
-  
+
     const auditoriasPadre: any[] = dataPadre?.Data || [];
-  
+
     // 👉 Sin padres
     if (!auditoriasPadre.length) {
       return {
@@ -416,11 +436,9 @@ export class AuditoriaService {
         MetaData: { Count: 0 },
       };
     }
-  
-    const padresIds = auditoriasPadre
-      .map((a) => a?._id)
-      .filter(Boolean);
-  
+
+    const padresIds = auditoriasPadre.map((a) => a?._id).filter(Boolean);
+
     // 2. Query hijas
     const queryHijas = {
       ...queryParams,
@@ -432,76 +450,70 @@ export class AuditoriaService {
         .filter(Boolean)
         .join(','),
     };
-  
+
     const dataHijas = await this.auditoriaCrudService.traerDataCrud(
       'auditoria',
       null,
       queryHijas,
     );
-  
+
     const auditoriasHijas: any[] = dataHijas?.Data || [];
-  
+
     // 3. Merge
     const padresMap = Object.fromEntries(
       auditoriasPadre.map((p) => [p._id, p]),
     );
-  
+
     const auditoriasUnidas = auditoriasHijas
-      .filter(
-        (a) => a?.auditoria_padre_id && padresMap[a.auditoria_padre_id],
-      )
+      .filter((a) => a?.auditoria_padre_id && padresMap[a.auditoria_padre_id])
       .map((a) => ({
         ...padresMap[a.auditoria_padre_id],
         ...a,
       }));
-  
+
     const result = {
       Data: auditoriasUnidas,
       MetaData: {
         Count: dataHijas?.MetaData?.Count || 0,
       },
     };
-  
+
     // 👉 Si no hay data, salir temprano
     if (!result.Data.length) {
       return result;
     }
-  
+
     // 4. Obtener dependencias únicas
     const todosDepIds: number[] = Array.from(
       new Set(
-        result.Data.flatMap((a: any) => 
-          this.asegurarArray(a.dependencia_id)
-        ),
+        result.Data.flatMap((a: any) => this.asegurarArray(a.dependencia_id)),
       ),
     );
-  
+
     const dependenciaNombres = this.getDependenciaNombres(todosDepIds);
-  
+
     // 5. Enriquecimiento
     await this.enriquecerAuditorias(result.Data);
-  
+
     result.Data.forEach((auditoria: any) => {
       const ids = this.asegurarArray(auditoria.dependencia_id);
-  
+
       auditoria.dependencia_nombre = ids
         .map((id: number) => dependenciaNombres.get(id))
         .filter(Boolean);
     });
-  
+
     if (await this.identificarCampo(result)) {
       this.reemplazarCampos(result);
     }
-  
+
     return result;
   }
 
   private asegurarArray(value: any): any[] {
-    if (Array.isArray(value))
-      return value;
+    if (Array.isArray(value)) return value;
 
-    if (value != null)
-      return [value];
+    if (value != null) return [value];
 
     return [];
   }
@@ -517,37 +529,35 @@ export class AuditoriaService {
     return nombresMap;
   }
 
-
   async getOne(id: string) {
     if (!id) {
       throw new BadRequestException('El id es requerido');
     }
-  
+
     const auditoria = await this.auditoriaCrudService.traerDataCrud(
       'auditoria',
       id,
       null,
     );
-  
+
     if (!auditoria?.Data) {
       throw new NotFoundException(`Auditoría con id ${id} no encontrada`);
     }
-  
+
     const auditoriaPadreId = auditoria.Data.auditoria_padre_id;
-  
+
     if (!auditoriaPadreId) {
       throw new NotFoundException(
         `La auditoría ${id} no tiene auditoría padre asociada`,
       );
     }
-  
-    const auditoriaPadre =
-      await this.auditoriaCrudService.traerDataCrud(
-        'auditoria-padre',
-        auditoriaPadreId,
-        null,
-      );
-  
+
+    const auditoriaPadre = await this.auditoriaCrudService.traerDataCrud(
+      'auditoria-padre',
+      auditoriaPadreId,
+      null,
+    );
+
     const result = {
       ...auditoria,
       Data: {
@@ -555,11 +565,11 @@ export class AuditoriaService {
         ...(auditoria.Data || {}),
       },
     };
-  
+
     if (await this.identificarCampo(result)) {
       this.reemplazarCampos(result);
     }
-  
+
     return result;
   }
 
@@ -577,9 +587,9 @@ export class AuditoriaService {
 
     return {
       dependencia_id,
-      jefe_nombre: jefe_dep?.NombreCompleto,
+      jefe_nombre: nombreTercero(jefe_dep) || undefined,
       jefe_correo: jefe_dep?.UsuarioWSO2,
-      asistente_nombre: asistente_dep?.NombreCompleto,
+      asistente_nombre: nombreTercero(asistente_dep) || undefined,
       asistente_correo: asistente_dep?.UsuarioWSO2,
     };
   }
@@ -591,13 +601,13 @@ export class AuditoriaService {
     if (!Array.isArray(auditorias) || auditorias.length === 0) {
       return;
     }
-  
+
     await Promise.all(
       auditorias.map(async (auditoria) => {
         const queryParams = {
           query: `auditoria_id:${auditoria._id},actual:true`,
         };
-  
+
         const promises: Promise<any>[] = [
           this.auditoriaCrudService.traerDataCrud(
             'auditoria-estado',
@@ -605,15 +615,15 @@ export class AuditoriaService {
             queryParams,
           ),
         ];
-  
+
         if (incluirAuditores) {
           promises.push(this.asociarAuditores(auditoria._id));
         }
-  
+
         const [estadoResp, auditoresResp] = await Promise.all(promises);
-  
+
         const estado = estadoResp?.Data?.[0];
-  
+
         if (estado?.actual) {
           auditoria.estado = estado;
           auditoria.estado_id = estado.estado_id ?? null;
@@ -621,7 +631,7 @@ export class AuditoriaService {
           auditoria.estado = null;
           auditoria.estado_id = null;
         }
-  
+
         if (incluirAuditores) {
           auditoria.auditores = Array.isArray(auditoresResp)
             ? auditoresResp
@@ -702,12 +712,14 @@ export class AuditoriaService {
     if ('dependencia_id' in firstElement) {
       observables['dependencia_id'] = this.dominiosService.getDependencias();
       if (!Array.isArray(data.Data)) {
-        await Promise.all(this.asegurarArray(data.Data.dependencia_id)
-          .filter((dep_id) => dep_id != null)
-          .map(async (dep_id) => {
-            const datos = await this.getDatosTerceros(dep_id);
-            this.datosTerceros.push(datos);
-          }));
+        await Promise.all(
+          this.asegurarArray(data.Data.dependencia_id)
+            .filter((dep_id) => dep_id != null)
+            .map(async (dep_id) => {
+              const datos = await this.getDatosTerceros(dep_id);
+              this.datosTerceros.push(datos);
+            }),
+        );
       }
     }
 
@@ -842,70 +854,57 @@ export class AuditoriaService {
     }
     return unirListaNombresConComas(nombres);
   }
-  
-  async deleteAuditoria(
-    auditoriaId: string,
-    planAuditoriaId: string,
-  ) {
+
+  async deleteAuditoria(auditoriaId: string, planAuditoriaId: string) {
     if (!auditoriaId) {
       throw new BadRequestException(
         'El parámetro "auditoriaId" es obligatorio.',
       );
     }
-  
+
     if (!planAuditoriaId) {
       throw new BadRequestException(
         'El parámetro "planAuditoriaId" es obligatorio.',
       );
     }
-  
+
     // 1. Obtener plan primero (IMPORTANTE)
-    const planResponse =
-      await this.auditoriaCrudService.traerDataCrud(
-        'plan-auditoria',
-        planAuditoriaId,
-        null,
-      );
-  
+    const planResponse = await this.auditoriaCrudService.traerDataCrud(
+      'plan-auditoria',
+      planAuditoriaId,
+      null,
+    );
+
     const plan = planResponse?.Data;
-  
+
     if (!plan) {
       throw new NotFoundException(
         `Plan de auditoría ${planAuditoriaId} no encontrado`,
       );
     }
-  
-    const auditorias = Array.isArray(plan.auditorias)
-      ? plan.auditorias
-      : [];
-  
+
+    const auditorias = Array.isArray(plan.auditorias) ? plan.auditorias : [];
+
     // 2. Validar que la auditoría exista en el plan
     if (!auditorias.includes(auditoriaId)) {
       throw new NotFoundException(
         `La auditoría ${auditoriaId} no está asociada al plan ${planAuditoriaId}`,
       );
     }
-  
+
     // 3. Eliminar auditoría del arreglo
     const auditoriasActualizadas = auditorias.filter(
       (id: string) => id !== auditoriaId,
     );
-  
+
     // 4. Actualizar plan
-    await this.auditoriaCrudService.put(
-      'plan-auditoria',
-      planAuditoriaId,
-      {
-        auditorias: auditoriasActualizadas,
-      },
-    );
-  
+    await this.auditoriaCrudService.put('plan-auditoria', planAuditoriaId, {
+      auditorias: auditoriasActualizadas,
+    });
+
     // 5. Eliminar auditoría (DESPUÉS de validar el resto)
-    await this.auditoriaCrudService.delete(
-      'auditoria',
-      auditoriaId,
-    );
-  
+    await this.auditoriaCrudService.delete('auditoria', auditoriaId);
+
     return {
       message: 'Auditoría eliminada exitosamente',
     };
