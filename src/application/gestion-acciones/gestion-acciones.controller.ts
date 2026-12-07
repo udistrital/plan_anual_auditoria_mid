@@ -172,6 +172,95 @@ export class GestionAccionesController {
     }
   }
 
+  @Get('ejecutor/resumen/:usuarioId')
+  @ApiOperation({
+    summary:
+      'Conteos de las acciones de los planes que el ejecutor tiene asignados, por grupo de estado.',
+  })
+  @ApiParam({
+    name: 'usuarioId',
+    required: true,
+    description: 'ID de la persona (tercero) con rol Ejecutor.',
+  })
+  @ApiQuery({ name: 'vigencia_id', required: true })
+  @ApiQuery({ name: 'tipo_evaluacion_id', required: true })
+  @ApiResponse({ status: 200, description: 'Resumen obtenido con éxito.' })
+  @ApiResponse({ status: 404, description: 'Error en la consulta.' })
+  async getResumenEjecutor(
+    @Res() res: any,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Query() queryParams: any,
+  ) {
+    try {
+      const data = await this.gestionAccionesService.getResumenEjecutor(
+        usuarioId,
+        queryParams,
+      );
+      res.status(HttpStatus.OK).json(data);
+    } catch (error) {
+      res.status(HttpStatus.NOT_FOUND).json({
+        Success: false,
+        Status: HttpStatus.NOT_FOUND,
+        Message: 'Error en servicio GetResumenEjecutor.',
+        Data: error.message,
+      });
+    }
+  }
+
+  @Get('ejecutor/:usuarioId')
+  @ApiOperation({
+    summary:
+      'Lista las acciones de los planes que el ejecutor tiene asignados (ejecutor_plan).',
+  })
+  @ApiParam({
+    name: 'usuarioId',
+    required: true,
+    description: 'ID de la persona (tercero) con rol Ejecutor.',
+  })
+  @ApiQuery({ name: 'vigencia_id', required: true })
+  @ApiQuery({ name: 'tipo_evaluacion_id', required: true })
+  @ApiQuery({
+    name: 'grupo',
+    required: false,
+    enum: [
+      'PENDIENTE_HABILITAR',
+      'CARGUE_ABIERTO',
+      'EN_REVISION',
+      'CALIFICADAS',
+      'EN_RIESGO',
+    ],
+  })
+  @ApiQuery({ name: 'no_auditoria', required: false })
+  @ApiQuery({ name: 'accion_hallazgo', required: false })
+  @ApiQuery({ name: 'dependencia', required: false })
+  @ApiQuery({ name: 'auditor', required: false })
+  @ApiQuery({ name: 'desde', required: false, description: 'Cronograma desde (ISO).' })
+  @ApiQuery({ name: 'hasta', required: false, description: 'Cronograma hasta (ISO).' })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiResponse({ status: 200, description: 'Lista obtenida con éxito.' })
+  @ApiResponse({ status: 404, description: 'Error en la consulta.' })
+  async getAllEjecutor(
+    @Res() res: any,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Query() queryParams: any,
+  ) {
+    try {
+      const data = await this.gestionAccionesService.getAllEjecutor(
+        usuarioId,
+        queryParams,
+      );
+      res.status(HttpStatus.OK).json(data);
+    } catch (error) {
+      res.status(HttpStatus.NOT_FOUND).json({
+        Success: false,
+        Status: HttpStatus.NOT_FOUND,
+        Message: 'Error en servicio GetAllEjecutor.',
+        Data: error.message,
+      });
+    }
+  }
+
   @Get('auditor/:personaId/resumen')
   @ApiOperation({
     summary:
