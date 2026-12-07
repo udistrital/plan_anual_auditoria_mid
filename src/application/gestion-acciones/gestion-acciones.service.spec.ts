@@ -8,6 +8,7 @@ import {
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
 import { environment } from 'src/config/configuration';
 
 const { PLAN_MEJORAMIENTO_ESTADO: ESTADO } = environment;
@@ -237,6 +238,7 @@ describe('GestionAccionesService (vistas auditado y auditor)', () => {
     ),
   };
   const getDependenciasByPersona = jest.fn();
+  const getPlanIdsDeEjecutor = jest.fn();
   const query = { vigencia_id: '1', tipo_evaluacion_id: '6770' };
 
   const ids = (res: any) => res.Data.map((f: any) => f.accion_id);
@@ -244,6 +246,7 @@ describe('GestionAccionesService (vistas auditado y auditor)', () => {
   beforeEach(async () => {
     auditoriaCrudService.traerDataCrud.mockClear();
     getDependenciasByPersona.mockReset().mockResolvedValue([32, 45]);
+    getPlanIdsDeEjecutor.mockReset().mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -272,6 +275,10 @@ describe('GestionAccionesService (vistas auditado y auditor)', () => {
                 ],
               }),
           },
+        },
+        {
+          provide: EjecutorDependenciaService,
+          useValue: { getPlanIdsDeEjecutor },
         },
       ],
     }).compile();
@@ -339,6 +346,49 @@ describe('GestionAccionesService (vistas auditado y auditor)', () => {
 
       expect(res.Data).toEqual([]);
       expect(auditoriaCrudService.traerDataCrud).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ejecutor', () => {
+    it('solo ve las acciones de los planes que tiene asignados (no filtra por dependencia)', async () => {
+      // Tiene asignado p1: debe ver todas sus acciones (ac1, ac2), aunque como
+      // dependencia solo vería las responsables. No depende del cargo.
+      getPlanIdsDeEjecutor.mockResolvedValue(['p1']);
+
+      const res = await service.getAllEjecutor(5, query);
+
+      expect(getPlanIdsDeEjecutor).toHaveBeenCalledWith(5);
+      expect(ids(res)).toEqual(['ac1', 'ac2']);
+      expect(res.MetaData.Count).toBe(2);
+    });
+
+    it('con varios planes asignados reúne las acciones de todos', async () => {
+      getPlanIdsDeEjecutor.mockResolvedValue(['p1', 'p2']);
+
+      const res = await service.getAllEjecutor(5, query);
+
+      expect(ids(res)).toEqual(['ac1', 'ac2', 'ac3', 'ac4']);
+    });
+
+    it('sin planes asignados devuelve vacío sin consultar el CRUD', async () => {
+      getPlanIdsDeEjecutor.mockResolvedValue([]);
+
+      const res = await service.getAllEjecutor(5, query);
+
+      expect(res.Data).toEqual([]);
+      expect(res.MetaData.Count).toBe(0);
+      expect(auditoriaCrudService.traerDataCrud).not.toHaveBeenCalled();
+    });
+
+    it('el resumen cuenta por grupo solo las acciones de sus planes', async () => {
+      getPlanIdsDeEjecutor.mockResolvedValue(['p1']);
+
+      const res = await service.getResumenEjecutor(5, query);
+
+      // ac1 (en_revision) → CARGUE_ABIERTO; ac2 (cargue cerrado, con soportes, sin calificar) → EN_REVISION
+      expect(res.Data.total).toBe(2);
+      expect(res.Data.cargue_abierto).toBe(1);
+      expect(res.Data.en_revision).toBe(1);
     });
   });
 
@@ -508,6 +558,10 @@ describe('GestionAccionesService (filtro estado_plan_id)', () => {
         { provide: AuditoriaCrudService, useValue: { traerDataCrud } },
         { provide: TercerosHelperService, useValue: {} },
         { provide: DominiosService, useValue: {} },
+        {
+          provide: EjecutorDependenciaService,
+          useValue: { getPlanIdsDeEjecutor: jest.fn() },
+        },
       ],
     }).compile();
     service = module.get(GestionAccionesService);
