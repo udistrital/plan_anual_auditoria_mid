@@ -41,7 +41,7 @@ export class InformeService {
 
       hallazgos: from(
         this.auditoriaCrudService
-          .traerDataCrud(`informe/${id}/hallazgos`, null, null)
+          .traerDataCrud('informe/hallazgos', null, { 'informe-id': id })
           .then((data) => data.Data),
       ).pipe(
         catchError(() => {
