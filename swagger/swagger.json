@@ -898,12 +898,12 @@
         ]
       }
     },
-    "/plan-auditoria/{id}/generar-auditorias": {
+    "/plan-auditoria/auditorias/{plan_auditoria_id}": {
       "post": {
         "operationId": "PlanAuditoriaController_generarAuditorias",
         "parameters": [
           {
-            "name": "id",
+            "name": "plan_auditoria_id",
             "required": true,
             "in": "path",
             "description": "ID del plan de auditoría.",
