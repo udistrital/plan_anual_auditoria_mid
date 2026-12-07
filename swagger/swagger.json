@@ -452,12 +452,12 @@
         ]
       }
     },
-    "/auditoria-padre/{id}/generar-auditoria": {
+    "/auditoria-padre/auditorias/{auditoria_padre_id}": {
       "post": {
         "operationId": "AuditoriaPadreController_generarUnaAuditoria",
         "parameters": [
           {
-            "name": "id",
+            "name": "auditoria_padre_id",
             "required": true,
             "in": "path",
             "description": "ID de la auditoría padre.",

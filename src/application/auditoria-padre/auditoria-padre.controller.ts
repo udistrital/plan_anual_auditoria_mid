@@ -129,13 +129,13 @@ export class AuditoriaPadreController {
   /**
    * Genera UNA auditoría hija para una auditoría padre específica
    */
-  @Post(':id/generar-auditoria')
+  @Post('auditorias/:auditoria_padre_id')
   @ApiOperation({
     summary:
       'Genera una auditoría hija para una auditoría padre específica.',
   })
   @ApiParam({
-    name: 'id',
+    name: 'auditoria_padre_id',
     required: true,
     description: 'ID de la auditoría padre.',
   })
@@ -162,9 +162,9 @@ export class AuditoriaPadreController {
     description: 'Error en la solicitud.',
   })
   async generarUnaAuditoria(
-    @Param('id') id: string,
+    @Param('auditoria_padre_id') auditoriaPadreId: string,
     @Body() body: any,
   ) {
-    return this.generacionAuditoriaService.generarUnaAuditoria(id, body);
+    return this.generacionAuditoriaService.generarUnaAuditoria(auditoriaPadreId, body);
   }
 }
