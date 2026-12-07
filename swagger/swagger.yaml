@@ -800,7 +800,7 @@ paths:
       summary: Obtener informes por auditoría
       tags:
         - Informe
-  /informe/auditoria/{auditoriaId}/numeracion-hallazgo:
+  /informe/auditoria/numeracion-hallazgo/{auditoria_id}:
     put:
       description: >-
         Calcula y persiste el número jerárquico {tema}.{subtema}.{hallazgo}
@@ -808,7 +808,7 @@ paths:
         Idempotente.
       operationId: InformeController_actualizarNumeracionHallazgo
       parameters:
-        - name: auditoriaId
+        - name: auditoria_id
           required: true
           in: path
           description: ID de la auditoría
