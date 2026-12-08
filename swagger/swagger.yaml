@@ -593,11 +593,11 @@ paths:
       summary: Obtiene un plan por ID.
       tags:
         - Plan Auditoría
-  /plan-auditoria/{id}/generar-auditorias:
+  /plan-auditoria/auditorias/{plan_auditoria_id}:
     post:
       operationId: PlanAuditoriaController_generarAuditorias
       parameters:
-        - name: id
+        - name: plan_auditoria_id
           required: true
           in: path
           description: ID del plan de auditoría.
@@ -800,7 +800,7 @@ paths:
       summary: Obtener informes por auditoría
       tags:
         - Informe
-  /informe/auditoria/{auditoriaId}/numeracion-hallazgo:
+  /informe/auditoria/numeracion-hallazgo/{auditoria_id}:
     put:
       description: >-
         Calcula y persiste el número jerárquico {tema}.{subtema}.{hallazgo}
@@ -808,7 +808,7 @@ paths:
         Idempotente.
       operationId: InformeController_actualizarNumeracionHallazgo
       parameters:
-        - name: auditoriaId
+        - name: auditoria_id
           required: true
           in: path
           description: ID de la auditoría
