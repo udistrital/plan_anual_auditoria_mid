@@ -1232,12 +1232,12 @@
         ]
       }
     },
-    "/auditado/{personaId}/documento": {
+    "/auditado/documento/{persona_id}": {
       "get": {
         "operationId": "AuditadoController_filtrarDocumentosPorDependencia",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID del auditado para filtrar los documentos.",
@@ -1497,12 +1497,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/{id}/numerar-acciones": {
+    "/plan-mejoramiento/numeracion-acciones/{plan_mejoramiento_id}": {
       "post": {
         "operationId": "PlanMejoramientoController_numerarPlanAprobado",
         "parameters": [
           {
-            "name": "id",
+            "name": "plan_mejoramiento_id",
             "required": true,
             "in": "path",
             "description": "ID del plan de mejoramiento.",
@@ -1528,12 +1528,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/{id}/aprobar": {
+    "/plan-mejoramiento/aprobaciones/{plan_mejoramiento_id}": {
       "post": {
         "operationId": "PlanMejoramientoController_aprobar",
         "parameters": [
           {
-            "name": "id",
+            "name": "plan_mejoramiento_id",
             "required": true,
             "in": "path",
             "description": "ID del plan de mejoramiento.",
@@ -1841,12 +1841,12 @@
         ]
       }
     },
-    "/gestion-accion/auditado/{personaId}/{cargoId}/resumen": {
+    "/gestion-accion/auditado/resumen/{persona_id}/{cargo_id}": {
       "get": {
         "operationId": "GestionAccionesController_getResumenAuditado",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero).",
@@ -1855,7 +1855,7 @@
             }
           },
           {
-            "name": "cargoId",
+            "name": "cargo_id",
             "required": true,
             "in": "path",
             "description": "ID del cargo (312 o 320).",
@@ -2149,12 +2149,12 @@
         ]
       }
     },
-    "/gestion-accion/auditor/{personaId}/resumen": {
+    "/gestion-accion/auditor/resumen/{persona_id}": {
       "get": {
         "operationId": "GestionAccionesController_getResumenAuditor",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero) del auditor.",
@@ -2370,12 +2370,12 @@
         ]
       }
     },
-    "/ejecutor-dependencia/dependencia/{dependenciaId}/planes": {
+    "/ejecutor-dependencia/dependencia/planes/{dependencia_id}": {
       "get": {
         "operationId": "EjecutorDependenciaController_getPlanesPorDependencia",
         "parameters": [
           {
-            "name": "dependenciaId",
+            "name": "dependencia_id",
             "required": true,
             "in": "path",
             "description": "Código de la dependencia.",
@@ -2398,12 +2398,12 @@
         ]
       }
     },
-    "/ejecutor-dependencia/ejecutor/{usuarioId}/planes": {
+    "/ejecutor-dependencia/ejecutor/planes/{usuario_id}": {
       "get": {
         "operationId": "EjecutorDependenciaController_getPlanesPorEjecutor",
         "parameters": [
           {
-            "name": "usuarioId",
+            "name": "usuario_id",
             "required": true,
             "in": "path",
             "description": "ID del usuario (tercero) ejecutor.",
@@ -2426,12 +2426,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/formulacion/auditado/{personaId}/{cargoId}/resumen": {
+    "/plan-mejoramiento/formulacion/auditado/resumen/{persona_id}/{cargo_id}": {
       "get": {
         "operationId": "FormulacionPlanesController_getResumen",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero).",
@@ -2440,7 +2440,7 @@
             }
           },
           {
-            "name": "cargoId",
+            "name": "cargo_id",
             "required": true,
             "in": "path",
             "description": "ID del cargo (312 o 320).",
@@ -2656,12 +2656,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/formulacion/auditor/{personaId}/resumen": {
+    "/plan-mejoramiento/formulacion/auditor/resumen/{persona_id}": {
       "get": {
         "operationId": "FormulacionPlanesController_getResumenAuditor",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero) del auditor.",
