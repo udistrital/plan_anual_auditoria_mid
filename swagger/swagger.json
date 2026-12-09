@@ -2426,12 +2426,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/formulacion/auditado/{personaId}/{cargoId}/resumen": {
+    "/plan-mejoramiento/formulacion/auditado/resumen/{persona_id}/{cargo_id}": {
       "get": {
         "operationId": "FormulacionPlanesController_getResumen",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero).",
@@ -2440,7 +2440,7 @@
             }
           },
           {
-            "name": "cargoId",
+            "name": "cargo_id",
             "required": true,
             "in": "path",
             "description": "ID del cargo (312 o 320).",
