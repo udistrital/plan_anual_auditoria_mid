@@ -1603,11 +1603,11 @@ paths:
         dependencia y de usuario.
       tags:
         - Ejecutor por Dependencia
-  /ejecutor-dependencia/dependencia/{dependenciaId}/planes:
+  /ejecutor-dependencia/dependencia/planes/{dependencia_id}:
     get:
       operationId: EjecutorDependenciaController_getPlanesPorDependencia
       parameters:
-        - name: dependenciaId
+        - name: dependencia_id
           required: true
           in: path
           description: Código de la dependencia.
