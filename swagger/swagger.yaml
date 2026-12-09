@@ -1022,11 +1022,11 @@ paths:
         no lo tienen.
       tags:
         - Plan Mejoramiento
-  /plan-mejoramiento/{id}/aprobar:
+  /plan-mejoramiento/aprobaciones/{plan_mejoramiento_id}:
     post:
       operationId: PlanMejoramientoController_aprobar
       parameters:
-        - name: id
+        - name: plan_mejoramiento_id
           required: true
           in: path
           description: ID del plan de mejoramiento.

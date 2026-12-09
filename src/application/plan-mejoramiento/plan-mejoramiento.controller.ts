@@ -60,11 +60,11 @@ export class PlanMejoramientoController {
     return this.planMejoramientoService.numerarPlanAprobado(id);
   }
 
-  @Post(':id/aprobar')
+  @Post('aprobaciones/:plan_mejoramiento_id')
   @ApiOperation({
     summary: 'Aprueba el plan de mejoramiento y genera el no_accion de sus acciones.',
   })
-  @ApiParam({ name: 'id', required: true, description: 'ID del plan de mejoramiento.' })
+  @ApiParam({ name: 'plan_mejoramiento_id', required: true, description: 'ID del plan de mejoramiento.' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -81,7 +81,7 @@ export class PlanMejoramientoController {
   @ApiResponse({ status: HttpStatus.CREATED, description: 'Plan aprobado y acciones numeradas.' })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'El plan no está en revisión o faltan datos para numerar.' })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Plan de mejoramiento no encontrado.' })
-  async aprobar(@Param('id') id: string, @Body() body: any) {
+  async aprobar(@Param('plan_mejoramiento_id') id: string, @Body() body: any) {
     return this.planMejoramientoService.aprobar(id, body);
   }
 }
