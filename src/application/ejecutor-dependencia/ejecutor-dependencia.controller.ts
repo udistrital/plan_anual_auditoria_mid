@@ -86,13 +86,13 @@ export class EjecutorDependenciaController {
     }
   }
 
-  @Get('ejecutor/:usuarioId/planes')
+  @Get('ejecutor/planes/:usuario_id')
   @ApiOperation({
     summary:
       'Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía ejecutor_plan).',
   })
   @ApiParam({
-    name: 'usuarioId',
+    name: 'usuario_id',
     required: true,
     description: 'ID del usuario (tercero) ejecutor.',
   })
@@ -100,7 +100,7 @@ export class EjecutorDependenciaController {
   @ApiResponse({ status: 404, description: 'Error en la consulta.' })
   async getPlanesPorEjecutor(
     @Res() res: any,
-    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Param('usuario_id', ParseIntPipe) usuarioId: number,
   ) {
     try {
       const data =

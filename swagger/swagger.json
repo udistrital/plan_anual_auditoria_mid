@@ -2398,12 +2398,12 @@
         ]
       }
     },
-    "/ejecutor-dependencia/ejecutor/{usuarioId}/planes": {
+    "/ejecutor-dependencia/ejecutor/planes/{usuario_id}": {
       "get": {
         "operationId": "EjecutorDependenciaController_getPlanesPorEjecutor",
         "parameters": [
           {
-            "name": "usuarioId",
+            "name": "usuario_id",
             "required": true,
             "in": "path",
             "description": "ID del usuario (tercero) ejecutor.",
