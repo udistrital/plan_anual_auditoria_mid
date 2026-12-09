@@ -1497,12 +1497,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/{id}/numerar-acciones": {
+    "/plan-mejoramiento/numeracion-acciones/{plan_mejoramiento_id}": {
       "post": {
         "operationId": "PlanMejoramientoController_numerarPlanAprobado",
         "parameters": [
           {
-            "name": "id",
+            "name": "plan_mejoramiento_id",
             "required": true,
             "in": "path",
             "description": "ID del plan de mejoramiento.",

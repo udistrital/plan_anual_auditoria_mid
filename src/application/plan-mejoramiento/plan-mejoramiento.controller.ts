@@ -47,16 +47,16 @@ export class PlanMejoramientoController {
     return this.planMejoramientoService.actualizarFechaApertura(id, body);
   }
 
-  @Post(':id/numerar-acciones')
+  @Post('numeracion-acciones/:plan_mejoramiento_id')
   @ApiOperation({
     summary:
       'Asigna no_accion a las acciones de un plan aprobado o finalizado que aún no lo tienen.',
   })
-  @ApiParam({ name: 'id', required: true, description: 'ID del plan de mejoramiento.' })
+  @ApiParam({ name: 'plan_mejoramiento_id', required: true, description: 'ID del plan de mejoramiento.' })
   @ApiResponse({ status: HttpStatus.CREATED, description: 'Números de acción del plan.' })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Plan no aprobado, sin acciones o con numeración parcial.' })
   @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Plan de mejoramiento no encontrado.' })
-  async numerarPlanAprobado(@Param('id') id: string) {
+  async numerarPlanAprobado(@Param('plan_mejoramiento_id') id: string) {
     return this.planMejoramientoService.numerarPlanAprobado(id);
   }
 
