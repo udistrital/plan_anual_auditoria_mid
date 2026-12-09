@@ -2656,12 +2656,12 @@
         ]
       }
     },
-    "/plan-mejoramiento/formulacion/auditor/{personaId}/resumen": {
+    "/plan-mejoramiento/formulacion/auditor/resumen/{persona_id}": {
       "get": {
         "operationId": "FormulacionPlanesController_getResumenAuditor",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero) del auditor.",
