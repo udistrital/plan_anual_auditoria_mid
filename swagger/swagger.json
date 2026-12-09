@@ -2149,12 +2149,12 @@
         ]
       }
     },
-    "/gestion-accion/auditor/{personaId}/resumen": {
+    "/gestion-accion/auditor/resumen/{persona_id}": {
       "get": {
         "operationId": "GestionAccionesController_getResumenAuditor",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero) del auditor.",

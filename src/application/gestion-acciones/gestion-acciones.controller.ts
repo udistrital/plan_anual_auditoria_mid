@@ -261,13 +261,13 @@ export class GestionAccionesController {
     }
   }
 
-  @Get('auditor/:personaId/resumen')
+  @Get('auditor/resumen/:persona_id')
   @ApiOperation({
     summary:
       'Conteos de las acciones de los planes aprobados que ve el auditor, por grupo de estado.',
   })
   @ApiParam({
-    name: 'personaId',
+    name: 'persona_id',
     required: true,
     description: 'ID de la persona (tercero) del auditor.',
   })
@@ -283,7 +283,7 @@ export class GestionAccionesController {
   @ApiResponse({ status: 404, description: 'Error en la consulta.' })
   async getResumenAuditor(
     @Res() res: any,
-    @Param('personaId', ParseIntPipe) personaId: number,
+    @Param('persona_id', ParseIntPipe) personaId: number,
     @Query() queryParams: any,
   ) {
     try {
