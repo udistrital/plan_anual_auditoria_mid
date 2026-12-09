@@ -1841,12 +1841,12 @@
         ]
       }
     },
-    "/gestion-accion/auditado/{personaId}/{cargoId}/resumen": {
+    "/gestion-accion/auditado/resumen/{persona_id}/{cargo_id}": {
       "get": {
         "operationId": "GestionAccionesController_getResumenAuditado",
         "parameters": [
           {
-            "name": "personaId",
+            "name": "persona_id",
             "required": true,
             "in": "path",
             "description": "ID de la persona (tercero).",
@@ -1855,7 +1855,7 @@
             }
           },
           {
-            "name": "cargoId",
+            "name": "cargo_id",
             "required": true,
             "in": "path",
             "description": "ID del cargo (312 o 320).",
