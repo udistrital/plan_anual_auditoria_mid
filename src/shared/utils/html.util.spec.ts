@@ -1,4 +1,9 @@
-import { esHtml, esHtmlVacio, textoPlanoAHtml } from './html.util';
+import {
+  esHtml,
+  esHtmlVacio,
+  htmlEnLinea,
+  textoPlanoAHtml,
+} from './html.util';
 
 describe('esHtmlVacio', () => {
   it('considera vacíos null, undefined y cadena vacía', () => {
@@ -40,5 +45,37 @@ describe('textoPlanoAHtml', () => {
       '<p>Uno</p><p><br></p><p>a &lt; b</p>',
     );
     expect(textoPlanoAHtml('  ')).toBe('');
+  });
+});
+
+describe('htmlEnLinea', () => {
+  it('devuelve vacío cuando no hay contenido', () => {
+    expect(htmlEnLinea(null)).toBe('');
+    expect(htmlEnLinea('<p><br></p>')).toBe('');
+  });
+
+  it('quita los párrafos y agrega el punto final', () => {
+    expect(htmlEnLinea('<p>Verificar el proceso</p>')).toBe(
+      'Verificar el proceso.',
+    );
+  });
+
+  it('une varios párrafos y listas en una sola línea', () => {
+    expect(
+      htmlEnLinea('<p>Evaluar:</p><ol><li>Uno</li><li>Dos</li></ol>'),
+    ).toBe('Evaluar: Uno Dos.');
+  });
+
+  it('conserva el formato en línea y no duplica el punto', () => {
+    expect(htmlEnLinea('<p>Revisar <strong>contratos</strong>.</p>')).toBe(
+      'Revisar <strong>contratos</strong>.',
+    );
+    expect(htmlEnLinea('<p>Revisar <em>todo</em><br></p>')).toBe(
+      'Revisar <em>todo</em>.',
+    );
+  });
+
+  it('escapa el texto plano', () => {
+    expect(htmlEnLinea('a < b')).toBe('a &lt; b.');
   });
 });
