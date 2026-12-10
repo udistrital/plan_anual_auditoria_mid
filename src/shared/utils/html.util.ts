@@ -46,3 +46,31 @@ export function textoPlanoAHtml(texto: string | null | undefined): string {
     )
     .join('');
 }
+
+/** Etiquetas que solo se permiten dentro de una frase (formato en línea de Quill). */
+const ETIQUETAS_EN_LINEA = /^(strong|b|em|i|u|s|a|span|sub|sup)$/i;
+
+/**
+ * Convierte el HTML de Quill (o texto plano) en un fragmento de una sola línea,
+ * para insertarlo como continuación de un párrafo (punto seguido).
+ * Quita los bloques (párrafos, listas, títulos, saltos) y conserva el formato
+ * en línea. Agrega punto final si el texto no termina en un signo de cierre.
+ */
+export function htmlEnLinea(valor: string | null | undefined): string {
+  if (esHtmlVacio(valor)) return '';
+  const html = esHtml(valor) ? valor! : escaparHtml(valor!);
+  const enLinea = html
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/?([a-z][a-z0-9]*)\b[^>]*>/gi, (etiqueta, nombre: string) =>
+      ETIQUETAS_EN_LINEA.test(nombre) ? etiqueta : ' ',
+    )
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
+
+  const textoVisible = enLinea
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .trim();
+  return /[.!?…]$/.test(textoVisible) ? enLinea : `${enLinea}.`;
+}
