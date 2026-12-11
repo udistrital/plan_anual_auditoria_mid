@@ -1,6 +1,13 @@
 import { PlantillaInformeAuditoriaService } from './plantilla-informe-auditoria.service';
 import { environment } from 'src/config/configuration';
 import { of } from 'rxjs';
+import { Test, TestingModule } from '@nestjs/testing';
+import { AuditoriaService } from 'src/application/auditoria/auditoria.service';
+import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
+import { NuxeoService } from 'src/shared/services/nuxeo.service';
+import { OikosService } from 'src/shared/services/oikos.service';
+import { PlantillasMidService } from 'src/shared/services/plantillas-mid.service';
+import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 
 describe('PlantillaInformeAuditoriaService', () => {
   const auditoriaCrudService = { traerDataCrud: jest.fn() };
@@ -266,6 +273,93 @@ describe('PlantillaInformeAuditoriaService', () => {
 
       auditoriaCrudService.traerDataCrud.mockResolvedValue({ Data: [] });
       await expect((conTerceros as any).obtenerAuditoresAsignados('a1')).resolves.toEqual([]);
+    });
+  });
+});
+
+// El informe preliminar incorpora la firma electrónica y el cuadro "Proyectó / Aprobó",
+// con la misma lógica del informe final (issue #976).
+describe('PlantillaInformeAuditoriaService - firma en el informe preliminar', () => {
+  let service: PlantillaInformeAuditoriaService;
+  const estadoPreliminar = environment.ESTADOS_INFORME_AUDITORIA_PRELIMINAR[0];
+
+  const auditoriaData = {
+    _id: 'auditoria-1',
+    titulo: 'Auditoría de prueba',
+    tipo_evaluacion_id: environment.TIPO_EVALUACION.AUDITORIA_INTERNA,
+    dependencia_id: [],
+    proceso_nombre: ['Proceso X'],
+    dependencia_nombre: ['Dependencia X'],
+    datos_dependencias: [{ jefe_nombre: 'Jefe', asistente_nombre: 'Asistente' }],
+  };
+
+  const plantillasMidMock = {
+    post: jest.fn(() => Promise.resolve({ Data: 'pdf-base64' })),
+  };
+  const tercerosMock = {
+    getJefeOCI: jest.fn(() => Promise.resolve('JEFE OCI')),
+    getTerceroVinculado: jest.fn(() => Promise.resolve(null)),
+    getTerceroById: jest.fn((id: string) =>
+      Promise.resolve(
+        id === '2'
+          ? { NombreCompleto: 'AUDITOR LIDER' }
+          : { NombreCompleto: 'AUDITOR UNO' },
+      ),
+    ),
+  };
+  const crudMock = {
+    traerDataCrud: jest.fn((endpoint: string) => {
+      const respuestas: Record<string, any[]> = {
+        informe: [{ _id: 'informe-1', fecha_emision: '2026-11-16T00:00:00.000Z' }],
+        tema: [],
+        hallazgo: [],
+        observacion: [],
+        'auditoria-estado': [{ estado_id: estadoPreliminar }],
+        auditor: [
+          { auditor_id: '2', auditor_lider: true },
+          { auditor_id: '1', auditor_lider: false },
+        ],
+      };
+      return Promise.resolve({ Data: respuestas[endpoint] ?? [] });
+    }),
+  };
+
+  const cuerpoEnviado = () =>
+    ((plantillasMidMock.post as jest.Mock).mock.calls[0] as any[])[1].data;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PlantillaInformeAuditoriaService,
+        { provide: PlantillasMidService, useValue: plantillasMidMock },
+        { provide: AuditoriaCrudService, useValue: crudMock },
+        {
+          provide: AuditoriaService,
+          useValue: { getOne: jest.fn(() => Promise.resolve({ Data: auditoriaData })) },
+        },
+        { provide: TercerosHelperService, useValue: tercerosMock },
+        { provide: OikosService, useValue: { traerData: jest.fn() } },
+        { provide: NuxeoService, useValue: { obtenerPorUUID: jest.fn() } },
+      ],
+    }).compile();
+
+    service = module.get(PlantillaInformeAuditoriaService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('envía la tabla "Proyectó / Aprobó" y el auditor responsable también en el preliminar', async () => {
+    await service.get('auditoria-1');
+
+    const data = cuerpoEnviado();
+    expect(data.es_preliminar).toBe(true);
+    expect(data.auditor_responsable).toBe('AUDITOR LIDER');
+    expect(data.elaboracion).toEqual({
+      proyecto: [
+        { nombre: 'AUDITOR LIDER', cargo: 'Auditor líder' },
+        { nombre: 'AUDITOR UNO', cargo: 'Auditor' },
+      ],
+      aprobo: { nombre: 'JEFE OCI', cargo: 'Jefe Oficina de Control Interno' },
     });
   });
 });
