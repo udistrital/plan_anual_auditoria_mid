@@ -2,8 +2,8 @@ export const productionConfig = {
   ID_DEPENDENCIA_OCI: 32,
 
   PLANTILLA_CARGUE_MASIVO_AUDITORIAS: '54b6a092-d7d6-45bd-b06f-f6be22a2cdd6',
-  // TODO(#953): UUID en Nuxeo de plantilla_hallazgos_externos.xlsx (lo sube quien tenga acceso al gestor documental)
-  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '',
+  // UUID en Nuxeo (producción) de plantilla_hallazgos_externos.xlsx, registrada en #970
+  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '2e6fdf11-63f3-4371-a26b-2b4b0296bf23',
 
   PLANTILLAS: {
     CARTA_PRESENTACION: '6b05ea593d4a9dcdd15e8bfc',
@@ -32,12 +32,12 @@ export const productionConfig = {
     AUDITORIA_INTERNA: 5246,
     SEGUIMIENTO: 5247,
     INFORME: 5248,
-    // TODO(#953): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros)
+    // TODO(#970): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros; falta ejecutarlo en producción)
     AUDITORIA_EXTERNA: 0,
   },
 
   ESTADO_AUDITORIA_EXTERNA: {
-    // TODO(#953): id del parámetro "Registrada" (lo crea el SQL de Parámetros)
+    // TODO(#970): id del parámetro "Registrada" (lo crea el SQL de Parámetros; falta ejecutarlo en producción)
     REGISTRADA: 0,
   },
 

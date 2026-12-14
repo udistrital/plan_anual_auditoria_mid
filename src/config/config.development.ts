@@ -2,8 +2,8 @@ export const developmentConfig = {
   ID_DEPENDENCIA_OCI: 32,
 
   PLANTILLA_CARGUE_MASIVO_AUDITORIAS: '3bec3c19-2aef-449b-9283-fc9d60842c1d',
-  // TODO(#953): UUID en Nuxeo de plantilla_hallazgos_externos.xlsx (lo sube quien tenga acceso al gestor documental)
-  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '',
+  // UUID en Nuxeo (pruebas) de plantilla_hallazgos_externos.xlsx, registrada en #970
+  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '07e2043c-a573-43fc-aa9d-f3c645cfb1a5',
 
   PLANTILLAS: {
     CARTA_PRESENTACION: '6b05ea1816e92dc09c04e352',
