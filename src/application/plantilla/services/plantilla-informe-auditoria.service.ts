@@ -103,12 +103,10 @@ export class PlantillaInformeAuditoriaService {
         auditoria.titulo,
         esPreliminar,
       );
-      // En el informe preliminar no se expone el auditor responsable
+      // El auditor responsable se expone tanto en el preliminar como en el final 
       const [jefeOci, auditores, dependencias] = await Promise.all([
         this.tercerosService.getJefeOCI(),
-        esPreliminar
-          ? Promise.resolve([] as AuditorInforme[])
-          : this.obtenerAuditoresAsignados(auditoria._id),
+        this.obtenerAuditoresAsignados(auditoria._id),
         this.obtenergrupoDependencias(auditoria.dependencia_id),
       ]);
 
@@ -145,18 +143,14 @@ export class PlantillaInformeAuditoriaService {
           observaciones_conclusiones: informe.observacion_conclusion,
           notas: (informe.nota),
           jefe_oci: jefeOci || SIN_JEFE_OCI,
-          auditor_responsable: esPreliminar
-            ? ''
-            : (auditores[0]?.nombre ?? SIN_AUDITOR),
-          // Tabla "Proyectó / Aprobó": solo en el informe final
-          elaboracion: esPreliminar
-            ? null
-            : {
-                proyecto: auditores.length
-                  ? auditores
-                  : [{ nombre: SIN_AUDITOR, cargo: CARGO_AUDITOR }],
-                aprobo: { nombre: jefeOci || SIN_JEFE_OCI, cargo: CARGO_JEFE_OCI },
-              },
+          auditor_responsable: auditores[0]?.nombre ?? SIN_AUDITOR,
+          // Tabla "Proyectó / Aprobó" y firma electrónica: en el informe preliminar y en el final (issue #976)
+          elaboracion: {
+            proyecto: auditores.length
+              ? auditores
+              : [{ nombre: SIN_AUDITOR, cargo: CARGO_AUDITOR }],
+            aprobo: { nombre: jefeOci || SIN_JEFE_OCI, cargo: CARGO_JEFE_OCI },
+          },
           es_preliminar: esPreliminar,
         },
       };
