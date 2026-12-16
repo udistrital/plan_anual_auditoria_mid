@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   HttpStatus,
   Param,
   ParseIntPipe,
+  Put,
   Res,
   Query,
 } from '@nestjs/common';
@@ -14,13 +16,40 @@ import {
   ApiResponse,
   ApiQuery,
   ApiParam,
+  ApiBody,
 } from '@nestjs/swagger';
 import { GestionAccionesService } from './gestion-acciones.service';
+import { CambiarCargueAvancesDto } from './dto/cambiar-cargue-avances.dto';
 
 @ApiTags('Gestión de Acciones')
 @Controller('gestion-accion')
 export class GestionAccionesController {
   constructor(private readonly gestionAccionesService: GestionAccionesService) {}
+
+  @Put('cargue-avances')
+  @ApiOperation({
+    summary:
+      'Bloquea o habilita el cargue de avances de todas las acciones que Gestión de Acciones puede mostrar, sin importar plan, vigencia ni filtros (Jefe de Control Interno y Auditor Experto).',
+  })
+  @ApiBody({ type: CambiarCargueAvancesDto })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Cargue actualizado; Data: { total, actualizadas }.' })
+  @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'habilitar o usuario_id inválidos.' })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'El rol no puede cambiar el cargue de forma masiva.' })
+  @ApiResponse({ status: HttpStatus.BAD_GATEWAY, description: 'Falló el servicio CRUD; se revirtió lo ya cambiado.' })
+  async cambiarCargueAvances(@Body() body: CambiarCargueAvancesDto) {
+    return this.gestionAccionesService.cambiarCargueAvances(body);
+  }
+
+  @Get('cargue-avances')
+  @ApiOperation({
+    summary:
+      'Estado del cargue de avances del conjunto de acciones que Gestión de Acciones puede mostrar (sin importar plan, vigencia ni filtros): total y cuántas tienen el cargue habilitado.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Data: { total, habilitadas }; bloqueadas = total - habilitadas.' })
+  @ApiResponse({ status: HttpStatus.BAD_GATEWAY, description: 'Falló el servicio CRUD.' })
+  async estadoCargueAvances() {
+    return this.gestionAccionesService.estadoCargueAvances();
+  }
 
   @Get()
   @ApiOperation({

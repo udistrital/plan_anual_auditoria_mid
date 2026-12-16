@@ -37,6 +37,13 @@ export const defaultConfig = {
     // La fecha límite de ejecución de cada acción no supera la apertura del plan más estos meses
     MESES_MAXIMOS_EJECUCION: 12,
   },
+  // Cargue de avances (#980): iguales en todos los ambientes
+  PLAN_MEJORAMIENTO_CARGUE: {
+    // Roles que bloquean o habilitan el cargue de todas las acciones de un plan de una vez
+    ROLES_BLOQUEO_MASIVO: ['JEFE_CONTROL_INTERNO', 'AUDITOR_EXPERTO'],
+    // Escrituras simultáneas hacia el CRUD al cambiar en_revision de las acciones
+    CONCURRENCIA_ESCRITURAS: 5,
+  },
   // Registro de auditorías externas (#953): valores iguales en todos los ambientes
   AUDITORIA_EXTERNA: {
     // Roles (códigos) que pueden registrar una auditoría externa

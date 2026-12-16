@@ -1,4 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
@@ -6,10 +13,21 @@ import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
 import { environment } from 'src/config/configuration';
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
 import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
+import { CambiarCargueAvancesDto } from './dto/cambiar-cargue-avances.dto';
 
-const { TIPO_PARAMETRO, PLAN_MEJORAMIENTO_ESTADO, ACCION_MEJORA } = environment;
+const {
+  TIPO_PARAMETRO,
+  PLAN_MEJORAMIENTO_ESTADO,
+  PLAN_MEJORAMIENTO_FECHAS,
+  PLAN_MEJORAMIENTO_CARGUE,
+  ACCION_MEJORA,
+  CARGO,
+  ID_DEPENDENCIA_OCI,
+} = environment;
 
 const TAMANO_LOTE = 100;
+/** Auditorías que se resuelven a la vez al armar el conjunto del bloqueo masivo. */
+const TANDA_AUDITORIAS = 20;
 const MS_POR_DIA = 86_400_000;
 
 export type GrupoAccion =
@@ -176,6 +194,8 @@ interface FilaAccion {
 
 @Injectable()
 export class GestionAccionesService {
+  private readonly logger = new Logger(GestionAccionesService.name);
+
   constructor(
     private readonly auditoriaCrudService: AuditoriaCrudService,
     private readonly tercerosHelper: TercerosHelperService,
@@ -858,6 +878,142 @@ export class GestionAccionesService {
     };
   }
 
+  /**
+   * Bloquea o habilita el cargue de avances (`en_revision`) de TODAS las acciones que Gestión de Acciones
+   * puede mostrar, sin importar plan, vigencia ni filtros (#980). El conjunto sigue la misma regla del
+   * listado: acciones activas de planes aprobados o finalizados cuya auditoría tiene tipo de evaluación
+   * resoluble. Solo toca las que cambian (repetirlo no hace nada); las escrituras van en lotes pequeños y,
+   * si una falla, se devuelven las ya cambiadas a su valor anterior.
+   */
+  async cambiarCargueAvances(body: CambiarCargueAvancesDto) {
+    if (typeof body?.habilitar !== 'boolean') {
+      throw new BadRequestException('habilitar debe ser verdadero o falso');
+    }
+    const usuarioId = Number(body?.usuario_id);
+    if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+      throw new BadRequestException('usuario_id debe ser un entero positivo');
+    }
+    if (!PLAN_MEJORAMIENTO_CARGUE.ROLES_BLOQUEO_MASIVO.includes(body?.usuario_rol)) {
+      throw new ForbiddenException(
+        'Solo el Jefe de Control Interno y el Auditor Experto pueden bloquear o habilitar el cargue de las acciones',
+      );
+    }
+    // El Jefe se comprueba contra Terceros (jefe de la dependencia OCI). Para el Auditor Experto no hay hoy
+    // una consulta equivalente en el MID: se confía en la identidad que valida el gateway (#980, pendiente).
+    if (body.usuario_rol === PLAN_MEJORAMIENTO_FECHAS.ROL_MODIFICA_INICIO) {
+      const dependencias = await this.tercerosHelper.getDependenciasByPersona(
+        usuarioId,
+        CARGO.JEFE_DEPENDENCIA_ID,
+      );
+      if (!(dependencias ?? []).map(Number).includes(Number(ID_DEPENDENCIA_OCI))) {
+        throw new ForbiddenException('El usuario no es jefe de la dependencia de Control Interno');
+      }
+    }
+
+    const acciones = await this.obtenerAccionesVisibles();
+    const porCambiar = acciones.filter((a) => a.en_revision !== body.habilitar);
+
+    const cambiadas: { _id: string; en_revision: boolean }[] = [];
+    let fallo: any = null;
+    const lote = PLAN_MEJORAMIENTO_CARGUE.CONCURRENCIA_ESCRITURAS;
+    for (let i = 0; i < porCambiar.length && !fallo; i += lote) {
+      const tanda = porCambiar.slice(i, i + lote);
+      const resultados = await Promise.allSettled(
+        tanda.map((a) =>
+          this.auditoriaCrudService.put('accion-mejora', a._id, { en_revision: body.habilitar }),
+        ),
+      );
+      resultados.forEach((r, idx) => {
+        if (r.status === 'fulfilled') cambiadas.push(tanda[idx]);
+        else fallo = fallo ?? r.reason;
+      });
+    }
+
+    if (fallo) {
+      this.logger.error(`Falló el cambio masivo del cargue de avances: ${fallo?.message}`);
+      await this.revertirCargue(cambiadas);
+      throw new HttpException(
+        'No se pudo cambiar el cargue de todas las acciones; se devolvieron las ya cambiadas',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    // Rastro de quién cambió el cargue y cuánto alcanzó (no se guarda historial por acción)
+    this.logger.log(
+      `Cargue de avances ${body.habilitar ? 'habilitado' : 'bloqueado'} de forma masiva: usuario ${usuarioId} (${body.usuario_rol}), ${cambiadas.length} de ${acciones.length} acciones`,
+    );
+
+    return {
+      Success: true,
+      Status: HttpStatus.OK,
+      Message: body.habilitar ? 'Cargue habilitado' : 'Cargue bloqueado',
+      Data: { total: acciones.length, actualizadas: cambiadas.length },
+    };
+  }
+
+  /**
+   * Estado del cargue de avances del mismo conjunto que bloquea/habilita `cambiarCargueAvances` (#980):
+   * cuántas acciones puede mostrar Gestión de Acciones y cuántas tienen el cargue habilitado
+   * (`en_revision: true`). Solo lectura; el MF lo usa para mostrar «Bloquear» y/o «Habilitar».
+   */
+  async estadoCargueAvances() {
+    const acciones = await this.obtenerAccionesVisibles();
+    return {
+      Success: true,
+      Status: HttpStatus.OK,
+      Message: 'Peticion Exitosa',
+      Data: {
+        total: acciones.length,
+        habilitadas: acciones.filter((a) => a.en_revision).length,
+      },
+    };
+  }
+
+  /** Acciones activas que el listado puede mostrar en alguna vigencia y tipo de evaluación. */
+  private async obtenerAccionesVisibles(): Promise<{ _id: string; en_revision: boolean }[]> {
+    const planes = await this.obtenerPlanesAprobados();
+    if (planes.length === 0) return [];
+
+    // La auditoría se resuelve en tandas para no abrir cientos de consultas a la vez
+    const auditoriaIds = this.extraerAuditoriaIds(planes);
+    const auditorias = new Map<string, DatosAuditoria>();
+    for (let i = 0; i < auditoriaIds.length; i += TANDA_AUDITORIAS) {
+      const parcial = await this.construirMapAuditoriasGestion(
+        auditoriaIds.slice(i, i + TANDA_AUDITORIAS),
+      );
+      parcial.forEach((valor, clave) => auditorias.set(clave, valor));
+    }
+    const planIds = planes
+      .filter(
+        (p) =>
+          auditorias.get(this.idDeRef(p.auditoria_id) ?? '')?.tipo_evaluacion_id != null,
+      )
+      .map((p) => String(p._id));
+
+    const acciones = await this.enLotes(planIds, async (lote) => {
+      const res = await this.auditoriaCrudService.traerDataCrud('accion-mejora', null, {
+        query: `plan_mejoramiento_id__in:${lote.join('|')},activo:true`,
+        fields: '_id,en_revision',
+        limit: 0,
+      });
+      return res?.Data ?? [];
+    });
+    return acciones.map((a: any) => ({ _id: String(a._id), en_revision: Boolean(a.en_revision) }));
+  }
+
+  // Compensación: se intenta devolver todo; un fallo al revertir se registra y se sigue con lo demás
+  private async revertirCargue(cambiadas: { _id: string; en_revision: boolean }[]): Promise<void> {
+    for (const accion of cambiadas) {
+      try {
+        await this.auditoriaCrudService.put('accion-mejora', accion._id, {
+          en_revision: accion.en_revision,
+        });
+      } catch (error) {
+        this.logger.error(`No se pudo revertir el cargue de la acción ${accion._id}: ${error?.message}`);
+      }
+    }
+  }
+
   /** Divide los ids en lotes de TAMANO_LOTE para no exceder la URL en consultas __in. */
   private async enLotes(
     ids: string[],
@@ -870,12 +1026,13 @@ export class GestionAccionesService {
     return (await Promise.all(lotes.map(consulta))).flat();
   }
 
-  private async obtenerPlanesAprobados(vigenciaId: number): Promise<any[]> {
+  /** Planes aprobados o finalizados; sin `vigenciaId` son los de todas las vigencias. */
+  private async obtenerPlanesAprobados(vigenciaId?: number): Promise<any[]> {
     const res = await this.auditoriaCrudService.traerDataCrud(
       'plan-mejoramiento',
       null,
       {
-        query: `vigencia_id:${vigenciaId},activo:true,estado_id__in:${PLAN_MEJORAMIENTO_ESTADO.APROBADO_PLAN_MEJORAMIENTO}|${PLAN_MEJORAMIENTO_ESTADO.FIN_PLAN_MEJORAMIENTO}`,
+        query: `${vigenciaId ? `vigencia_id:${vigenciaId},` : ''}activo:true,estado_id__in:${PLAN_MEJORAMIENTO_ESTADO.APROBADO_PLAN_MEJORAMIENTO}|${PLAN_MEJORAMIENTO_ESTADO.FIN_PLAN_MEJORAMIENTO}`,
         fields: '_id,auditoria_id,estado_id',
         limit: 0,
       },
