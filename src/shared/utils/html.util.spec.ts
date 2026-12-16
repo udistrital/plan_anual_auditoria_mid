@@ -1,9 +1,4 @@
-import {
-  esHtml,
-  esHtmlVacio,
-  htmlEnLinea,
-  textoPlanoAHtml,
-} from './html.util';
+import { esHtml, esHtmlVacio, htmlEnLinea, textoPlanoAHtml } from './html.util';
 
 describe('esHtmlVacio', () => {
   it('considera vacíos null, undefined y cadena vacía', () => {
@@ -77,5 +72,38 @@ describe('htmlEnLinea', () => {
 
   it('escapa el texto plano', () => {
     expect(htmlEnLinea('a < b')).toBe('a &lt; b.');
+  });
+
+  it('retira span y enlaces con sus atributos y deja el texto', () => {
+    expect(
+      htmlEnLinea(
+        '<p><span style="display:block;position:fixed;top:0">Texto</span></p>',
+      ),
+    ).toBe('Texto.');
+    expect(
+      htmlEnLinea('<p><a href="javascript:alert(1)" onclick="x()">Ver</a></p>'),
+    ).toBe('Ver.');
+    expect(htmlEnLinea('<p><span title="a>b">Texto</span></p>')).toBe('Texto.');
+  });
+
+  it('no agrega espacios al retirar un span dentro de una palabra', () => {
+    expect(
+      htmlEnLinea('<p>pre<span style="color:red">supuesto</span></p>'),
+    ).toBe('presupuesto.');
+  });
+
+  it('conserva las etiquetas de formato sin atributos', () => {
+    expect(
+      htmlEnLinea(
+        '<p><strong style="display:block" onclick="x()">Texto</strong></p>',
+      ),
+    ).toBe('<strong>Texto</strong>.');
+  });
+
+  it('elimina comentarios y escapa etiquetas sin cerrar', () => {
+    expect(htmlEnLinea('<p>Texto<!-- nota --></p>')).toBe('Texto.');
+    expect(htmlEnLinea('<p>Texto <img src=x onerror=alert(1)')).toBe(
+      'Texto &lt;img src=x onerror=alert(1).',
+    );
   });
 });
