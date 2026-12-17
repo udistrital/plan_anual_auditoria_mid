@@ -10,6 +10,7 @@ import { OikosService } from './oikos.service';
 import { NuxeoService } from './nuxeo.service';
 import { LoggerService } from './logger.service';
 import { GeneracionAuditoriaService } from './generacion-auditoria.service';
+import { TipoEvaluacionExternaService } from './tipo-evaluacion-externa.service';
 
 @Module({
   imports: [HttpModule],
@@ -23,7 +24,8 @@ import { GeneracionAuditoriaService } from './generacion-auditoria.service';
     OikosService,
     NuxeoService,
     LoggerService,
-    GeneracionAuditoriaService
+    GeneracionAuditoriaService,
+    TipoEvaluacionExternaService
   ],
   exports: [
     AuditoriaCrudService,
@@ -35,7 +37,8 @@ import { GeneracionAuditoriaService } from './generacion-auditoria.service';
     OikosService,
     NuxeoService,
     LoggerService,
-    GeneracionAuditoriaService
+    GeneracionAuditoriaService,
+    TipoEvaluacionExternaService
   ],
 })
 export class ServicesModule {}

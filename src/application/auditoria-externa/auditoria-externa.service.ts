@@ -16,6 +16,7 @@ import {
   ErrorValidacionHallazgo,
   validarHallazgosExternos,
 } from 'src/shared/utils/validar-hallazgo-externo.util';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
 import { RegistrarAuditoriaExternaDto } from './dto/registrar-auditoria-externa.dto';
 import { AuditoriaExternaRepositorio } from './auditoria-externa.repositorio';
 
@@ -66,6 +67,7 @@ export class AuditoriaExternaService {
     private readonly repositorio: AuditoriaExternaRepositorio,
     private readonly dominiosService: DominiosService,
     private readonly parametrosService: ParametrosService,
+    private readonly tipoEvaluacionExterna: TipoEvaluacionExternaService,
   ) {}
 
   async registrar(body: RegistrarAuditoriaExternaDto) {
@@ -114,7 +116,10 @@ export class AuditoriaExternaService {
     }
 
     await this.verificarDuplicada(datos);
-    const fuente = await this.resolverFuente();
+    const [fuente, tipoEvaluacionId] = await Promise.all([
+      this.resolverFuente(),
+      this.tipoEvaluacionExterna.getId(),
+    ]);
 
     const resultado = await this.repositorio.crearRegistro({
       auditoria: {
@@ -136,7 +141,7 @@ export class AuditoriaExternaService {
         referencia_tipo: AUDITORIA_EXTERNA.REFERENCIA_TIPO_DOCUMENTO,
       },
       plan: {
-        tipo_evaluacion_id: TIPO_EVALUACION.AUDITORIA_EXTERNA,
+        tipo_evaluacion_id: tipoEvaluacionId,
         estado_id: PLAN_MEJORAMIENTO_ESTADO.SIN_PLAN_MEJORAMIENTO,
         fuente,
         fase_id: AUDITORIA_EXTERNA.FASE_PLAN_MEJORAMIENTO,
@@ -207,6 +212,25 @@ export class AuditoriaExternaService {
     };
   }
 
+  /**
+   * Detalle de la auditoría externa a partir del id del plan de mejoramiento. Lo usa el MF
+   * (registrar-plan / ver-plan), que solo conoce el plan o el id de ruta: resuelve el
+   * auditoria_externa_id del plan y delega en obtener(). 404 si el plan no es externo.
+   */
+  async obtenerPorPlan(planId: string) {
+    if (!OBJECT_ID.test(planId ?? '')) {
+      throw new BadRequestException('El id del plan de mejoramiento no es válido');
+    }
+    const auditoriaExternaId =
+      await this.repositorio.auditoriaExternaIdDePlan(planId);
+    if (!auditoriaExternaId) {
+      throw new NotFoundException(
+        `El plan ${planId} no corresponde a una auditoría externa`,
+      );
+    }
+    return this.obtener(auditoriaExternaId);
+  }
+
   async obtener(id: string) {
     if (!OBJECT_ID.test(id ?? '')) {
       throw new BadRequestException(
@@ -253,13 +277,17 @@ export class AuditoriaExternaService {
           vigencia_nombre:
             nombreVigencia.get(h.vigencia_id) ?? String(h.vigencia_id),
           dependencias_nombre: nombres(h.dependencia_id),
+          // Alias para que la tabla de hallazgos del MF consuma el mismo shape que los internos:
+          // el número del hallazgo externo es el numeral y no tiene título aparte.
+          no_hallazgo: h.numeral ?? '',
+          titulo: '',
+          rechazado: false,
         })),
         informe_final: informe
           ? { nuxeo_id: informe.nuxeo_id, nuxeo_enlace: informe.nuxeo_enlace }
           : null,
-        plan_mejoramiento: registro.plan
-          ? { _id: registro.plan._id, estado_id: registro.plan.estado_id }
-          : null,
+        // Plan completo: registrar-plan/ver-plan del MF necesitan fuente, fechas y el enlace.
+        plan_mejoramiento: registro.plan ?? null,
       },
     };
   }

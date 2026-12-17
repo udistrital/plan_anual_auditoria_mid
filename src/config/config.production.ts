@@ -32,7 +32,9 @@ export const productionConfig = {
     AUDITORIA_INTERNA: 5246,
     SEGUIMIENTO: 5247,
     INFORME: 5248,
-    // TODO(#953): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros)
+    // El id se resuelve en runtime desde Parámetros por CodigoAbreviacion (igual que la fuente del
+    // plan); AUDITORIA_EXTERNA queda como respaldo si la consulta falla. Ver TipoEvaluacionExternaService.
+    AUDITORIA_EXTERNA_CODIGO: 'A_EXT',
     AUDITORIA_EXTERNA: 0,
   },
 

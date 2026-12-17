@@ -45,6 +45,13 @@ export const defaultConfig = {
     REFERENCIA_TIPO_DOCUMENTO: 'Auditoria Externa',
     // Fuente del plan de mejoramiento: parámetro del tipo 170 con este código de abreviación
     FUENTE_PLAN: { TIPO_PARAMETRO: 170, CODIGO_ABREVIACION: 'F_AUD_EXT' },
+    // Tipo de evaluación del plan externo: parámetro del tipo TIPO_EVALUACION. El SQL de Parámetros
+    // (#970) lo crea con codigo_abreviacion y nombre "Auditoría Externa"; se resuelve en runtime por
+    // código y, como respaldo, por nombre (como la fuente del plan), sin id fijo por ambiente.
+    TIPO_EVALUACION: {
+      CODIGO_ABREVIACION: 'Auditoría Externa',
+      NOMBRE: 'Auditoría Externa',
+    },
     // plan_mejoramiento_estado.fase_id (igual que al crear el cascarón en Fase 3)
     FASE_PLAN_MEJORAMIENTO: 'PLAN DE MEJORAMIENTO',
     LIMITE_POR_DEFECTO: 20,

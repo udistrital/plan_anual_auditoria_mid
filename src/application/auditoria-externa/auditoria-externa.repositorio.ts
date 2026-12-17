@@ -181,6 +181,19 @@ export class AuditoriaExternaRepositorio {
     return this.crud.traerDataCrud('auditoria-externa', null, query);
   }
 
+  /** auditoria_externa_id del plan activo indicado, o null si el plan no es externo/ no existe. */
+  async auditoriaExternaIdDePlan(planId: string): Promise<string | null> {
+    const res = await this.crud.traerDataCrud('plan-mejoramiento', null, {
+      query: `_id:${planId},activo:true`,
+      fields: '_id,auditoria_externa_id',
+      limit: 1,
+    });
+    const plan = res?.Data?.[0];
+    const ref = plan?.auditoria_externa_id;
+    if (!ref) return null;
+    return typeof ref === 'object' ? String(ref._id ?? '') || null : String(ref);
+  }
+
   private async crear(
     creados: Creado[],
     endpoint: string,

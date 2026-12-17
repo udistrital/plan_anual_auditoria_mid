@@ -2025,6 +2025,28 @@ paths:
       summary: Listar las auditorías externas (más recientes primero)
       tags:
         - Auditoría externa
+  /auditoria-externa/por-plan/{planId}:
+    get:
+      operationId: AuditoriaExternaController_obtenerPorPlan
+      parameters:
+        - name: planId
+          required: true
+          in: path
+          description: Id (ObjectId) del plan de mejoramiento externo.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Mismo detalle que GET /auditoria-externa/:id.
+        '400':
+          description: Id inválido.
+        '404':
+          description: El plan no corresponde a una auditoría externa.
+      summary: >-
+        Consultar la auditoría externa (con hallazgos, informe y plan) a partir
+        del id del plan de mejoramiento
+      tags:
+        - Auditoría externa
   /auditoria-externa/{id}:
     get:
       operationId: AuditoriaExternaController_obtener

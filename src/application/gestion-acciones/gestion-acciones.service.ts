@@ -3,9 +3,11 @@ import { firstValueFrom } from 'rxjs';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
 import { environment } from 'src/config/configuration';
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
 import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
+import { GestionExternaService } from './gestion-externa.service';
 
 const { TIPO_PARAMETRO, PLAN_MEJORAMIENTO_ESTADO, ACCION_MEJORA } = environment;
 
@@ -122,7 +124,7 @@ interface FiltrosGestion {
   offset?: number;
 }
 
-type AlcanceConsulta =
+export type AlcanceConsulta =
   | { tipo: 'auditado'; personaId: number; cargoId: number }
   | { tipo: 'ejecutor'; personaId: number }
   | { tipo: 'auditor'; personaId: number; alcance: AlcanceAuditor };
@@ -181,7 +183,19 @@ export class GestionAccionesService {
     private readonly tercerosHelper: TercerosHelperService,
     private readonly dominiosService: DominiosService,
     private readonly ejecutorDependenciaService: EjecutorDependenciaService,
+    private readonly tipoEvaluacionExterna: TipoEvaluacionExternaService,
+    private readonly gestionExterna: GestionExternaService,
   ) {}
+
+  /**
+   * true si el tipo de evaluación corresponde al de auditoría externa (resuelto desde Parámetros).
+   * Mientras el parámetro "Auditoría Externa" no exista, su id resuelto es 0; por eso se compara
+   * contra el id resuelto sin descartar el 0 (las internas usan ids > 0, p. ej. 6770).
+   */
+  private async esExterna(tipoEvaluacionId: number): Promise<boolean> {
+    const externaId = await this.tipoEvaluacionExterna.getId();
+    return tipoEvaluacionId === externaId;
+  }
 
   async getAll(query: any) {
     const filtros = this.parsearFiltros(query);
@@ -642,7 +656,24 @@ export class GestionAccionesService {
     filtros: FiltrosGestion,
     alcance: AlcanceConsulta,
   ): Promise<FilaGestionAccion[]> {
-    if (!filtros.vigencia_id || !filtros.tipo_evaluacion_id) return [];
+    if (!filtros.vigencia_id) return [];
+
+    // Auditoría externa: las acciones salen de un modelo paralelo (auditoria-externa*,
+    // plan por auditoria_externa_id). El resto del flujo (filtrar, paginar, contar) es común.
+    // Se evalúa antes del guard de tipo interno porque, mientras el parámetro "Auditoría Externa"
+    // no exista, su id resuelto es 0 y ese 0 identifica a las externas.
+    if (await this.esExterna(filtros.tipo_evaluacion_id)) {
+      return this.gestionExterna.construirFilas(
+        {
+          vigencia_id: filtros.vigencia_id,
+          tipo_evaluacion_id: filtros.tipo_evaluacion_id,
+        },
+        alcance,
+      );
+    }
+
+    // Flujo interno: requiere un tipo de evaluación válido
+    if (!filtros.tipo_evaluacion_id) return [];
 
     // Auditado: sin dependencias vinculadas no tiene acciones que ver
     let dependenciasAuditado: Set<number> | null = null;
