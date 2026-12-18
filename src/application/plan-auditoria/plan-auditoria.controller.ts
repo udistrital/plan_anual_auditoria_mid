@@ -40,9 +40,9 @@ export class PlanAuditoriaController {
     return this.planAuditoriaService.getOne(id);
   }
 
-  @Post(':id/generar-auditorias')
+  @Post('auditorias/:plan_auditoria_id')
   @ApiOperation({ summary: 'Genera auditorías hijas para todas las auditorías padre de un plan.' })
-  @ApiParam({ name: 'id', required: true, description: 'ID del plan de auditoría.' })
+  @ApiParam({ name: 'plan_auditoria_id', required: true, description: 'ID del plan de auditoría.' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -59,7 +59,7 @@ export class PlanAuditoriaController {
   })
   @ApiResponse({ status: HttpStatus.CREATED, description: 'Auditorías generadas exitosamente.' })
   @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Error en la solicitud.' })
-  async generarAuditorias(@Param('id') id: string, @Body() body: any) {
-    return this.generacionAuditoriaService.generarAuditorias(id, body);
+  async generarAuditorias(@Param('plan_auditoria_id') planAuditoriaId: string, @Body() body: any) {
+    return this.generacionAuditoriaService.generarAuditorias(planAuditoriaId, body);
   }
 }

@@ -5,8 +5,10 @@ import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dep
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
 import { environment } from 'src/config/configuration';
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
+import { FormulacionExternaService } from './formulacion-externa.service';
 
 const {
   TIPO_PARAMETRO,
@@ -101,7 +103,19 @@ export class FormulacionPlanesService {
     private readonly tercerosHelper: TercerosHelperService,
     private readonly dominiosService: DominiosService,
     private readonly ejecutorDependenciaService: EjecutorDependenciaService,
+    private readonly tipoEvaluacionExterna: TipoEvaluacionExternaService,
+    private readonly formulacionExterna: FormulacionExternaService,
   ) {}
+
+  /** true si la consulta corresponde al id numérico de auditoría externa. */
+  private async esExterna(query: any): Promise<boolean> {
+    const crudo = query?.tipo_evaluacion_id;
+    if (crudo === undefined || crudo === null || crudo === '') return false;
+    const tipo = Number(crudo);
+    if (Number.isNaN(tipo)) return false;
+    const externaId = await this.tipoEvaluacionExterna.getId();
+    return tipo === externaId;
+  }
 
   // ── Auditado ──────────────────────────────────────────────
 
@@ -111,6 +125,12 @@ export class FormulacionPlanesService {
       personaId,
       cargoId,
     );
+    if (await this.esExterna(query)) {
+      return this.formulacionExterna.resumen(
+        dependenciaIds,
+        this.parsearFiltros(query),
+      );
+    }
     return this.resumenPorDependencias(dependenciaIds, query);
   }
 
@@ -221,6 +241,12 @@ export class FormulacionPlanesService {
       personaId,
       cargoId,
     );
+    if (await this.esExterna(query)) {
+      return this.formulacionExterna.lista(
+        dependenciaIds,
+        this.parsearFiltros(query),
+      );
+    }
     return this.listaPorDependencias(dependenciaIds, query);
   }
 
@@ -349,6 +375,12 @@ export class FormulacionPlanesService {
    * "asignada" que consultarAuditoriasAuditor usa para el listado.
    */
   async getResumenAuditor(personaId: number, query: any) {
+    if (await this.esExterna(query)) {
+      return this.formulacionExterna.resumenAuditor(
+        personaId,
+        this.parsearFiltros(query),
+      );
+    }
     const filtros = this.parsearFiltros(query);
     const { total_auditorias, por_estado } =
       !filtros.vigencia_id || !filtros.tipo_evaluacion_id
@@ -379,6 +411,12 @@ export class FormulacionPlanesService {
 
   /** Auditorías finalizadas que revisa el auditor, con plazo y avance de dictamen de su plan. */
   async getAllAuditor(personaId: number, query: any) {
+    if (await this.esExterna(query)) {
+      return this.formulacionExterna.listaAuditor(
+        personaId,
+        this.parsearFiltros(query),
+      );
+    }
     const filtros = this.parsearFiltros(query);
     const { auditorias, planPorAuditoria, asignadas } =
       await this.consultarAuditoriasAuditor(personaId, filtros);

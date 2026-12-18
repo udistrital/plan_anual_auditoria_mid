@@ -32,7 +32,7 @@ export const productionConfig = {
     AUDITORIA_INTERNA: 5246,
     SEGUIMIENTO: 5247,
     INFORME: 5248,
-    // TODO(#953): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros)
+    // TODO(#953): id del parámetro "Registrada" (lo crea el SQL de Parámetros)
     AUDITORIA_EXTERNA: 0,
   },
 

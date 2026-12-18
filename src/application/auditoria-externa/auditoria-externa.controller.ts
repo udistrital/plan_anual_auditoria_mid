@@ -89,6 +89,29 @@ export class AuditoriaExternaController {
     return this.auditoriaExternaService.listar(query);
   }
 
+  @Get('por-plan/:planId')
+  @ApiOperation({
+    summary:
+      'Consultar la auditoría externa (con hallazgos, informe y plan) a partir del id del plan de mejoramiento',
+  })
+  @ApiParam({
+    name: 'planId',
+    required: true,
+    description: 'Id (ObjectId) del plan de mejoramiento externo.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Mismo detalle que GET /auditoria-externa/:id.',
+  })
+  @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Id inválido.' })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'El plan no corresponde a una auditoría externa.',
+  })
+  async obtenerPorPlan(@Param('planId') planId: string) {
+    return this.auditoriaExternaService.obtenerPorPlan(planId);
+  }
+
   @Get(':id')
   @ApiOperation({
     summary:

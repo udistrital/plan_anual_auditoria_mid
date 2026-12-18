@@ -3,8 +3,11 @@ import { firstValueFrom } from 'rxjs';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
 import { environment } from 'src/config/configuration';
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
+import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
+import { GestionExternaService } from './gestion-externa.service';
 
 const { TIPO_PARAMETRO, PLAN_MEJORAMIENTO_ESTADO, ACCION_MEJORA } = environment;
 
@@ -121,8 +124,9 @@ interface FiltrosGestion {
   offset?: number;
 }
 
-type AlcanceConsulta =
+export type AlcanceConsulta =
   | { tipo: 'auditado'; personaId: number; cargoId: number }
+  | { tipo: 'ejecutor'; personaId: number }
   | { tipo: 'auditor'; personaId: number; alcance: AlcanceAuditor };
 
 interface DatosAuditoria {
@@ -178,7 +182,16 @@ export class GestionAccionesService {
     private readonly auditoriaCrudService: AuditoriaCrudService,
     private readonly tercerosHelper: TercerosHelperService,
     private readonly dominiosService: DominiosService,
+    private readonly ejecutorDependenciaService: EjecutorDependenciaService,
+    private readonly tipoEvaluacionExterna: TipoEvaluacionExternaService,
+    private readonly gestionExterna: GestionExternaService,
   ) {}
+
+  /** true si el tipo de evaluación corresponde al id numérico de auditoría externa. */
+  private async esExterna(tipoEvaluacionId: number): Promise<boolean> {
+    const externaId = await this.tipoEvaluacionExterna.getId();
+    return tipoEvaluacionId === externaId;
+  }
 
   async getAll(query: any) {
     const filtros = this.parsearFiltros(query);
@@ -561,6 +574,26 @@ export class GestionAccionesService {
     return this.responderFilas(filas, filtros);
   }
 
+  /** Conteos de las acciones de los planes que el ejecutor tiene asignados, por grupo. */
+  async getResumenEjecutor(usuarioId: number, query: any) {
+    const filtros = this.parsearFiltrosGestion(query);
+    const filas = await this.construirFilasDelAlcance(filtros, {
+      tipo: 'ejecutor',
+      personaId: usuarioId,
+    });
+    return this.respuestaResumen(filas);
+  }
+
+  /** Acciones de los planes asignados al ejecutor (ejecutor_plan), filtradas y paginadas. */
+  async getAllEjecutor(usuarioId: number, query: any) {
+    const filtros = this.parsearFiltrosGestion(query);
+    const filas = await this.construirFilasDelAlcance(filtros, {
+      tipo: 'ejecutor',
+      personaId: usuarioId,
+    });
+    return this.responderFilas(filas, filtros);
+  }
+
   /** Conteos de las acciones que ve el auditor por grupo; ignora filtros de texto, fechas y grupo. */
   async getResumenAuditor(personaId: number, query: any) {
     const filtros = this.parsearFiltrosGestion(query);
@@ -619,7 +652,23 @@ export class GestionAccionesService {
     filtros: FiltrosGestion,
     alcance: AlcanceConsulta,
   ): Promise<FilaGestionAccion[]> {
-    if (!filtros.vigencia_id || !filtros.tipo_evaluacion_id) return [];
+    if (!filtros.vigencia_id) return [];
+
+    // Auditoría externa: las acciones salen de un modelo paralelo (auditoria-externa*,
+    // plan por auditoria_externa_id). El resto del flujo (filtrar, paginar, contar) es común.
+    // Se evalúa antes del guard de tipo interno usando el id numérico configurado.
+    if (await this.esExterna(filtros.tipo_evaluacion_id)) {
+      return this.gestionExterna.construirFilas(
+        {
+          vigencia_id: filtros.vigencia_id,
+          tipo_evaluacion_id: filtros.tipo_evaluacion_id,
+        },
+        alcance,
+      );
+    }
+
+    // Flujo interno: requiere un tipo de evaluación válido
+    if (!filtros.tipo_evaluacion_id) return [];
 
     // Auditado: sin dependencias vinculadas no tiene acciones que ver
     let dependenciasAuditado: Set<number> | null = null;
@@ -630,6 +679,17 @@ export class GestionAccionesService {
       );
       if (!ids?.length) return [];
       dependenciasAuditado = new Set(ids.map(Number));
+    }
+
+    // Ejecutor: alcance limitado a los planes que tiene asignados (ejecutor_plan),
+    // misma fuente única que usa Formulación de Planes. Sin planes no ve acciones.
+    let planesEjecutor: Set<string> | null = null;
+    if (alcance.tipo === 'ejecutor') {
+      const ids = await this.ejecutorDependenciaService.getPlanIdsDeEjecutor(
+        alcance.personaId,
+      );
+      if (!ids.length) return [];
+      planesEjecutor = new Set(ids);
     }
 
     // Planes aprobados o finalizados y su auditoría (del tipo de evaluación pedido)
@@ -644,6 +704,9 @@ export class GestionAccionesService {
         auditoriaMap.get(this.idDeRef(p.auditoria_id) ?? '')
           ?.tipo_evaluacion_id === filtros.tipo_evaluacion_id,
     );
+    if (planesEjecutor) {
+      planes = planes.filter((p) => planesEjecutor.has(String(p._id)));
+    }
     if (planes.length === 0) return [];
 
     // Auditores del plan: nombres para la tabla e ids para "asignado" y el alcance

@@ -4,11 +4,13 @@ import { ComentarioAccionService } from '../../src/application/comentario-accion
 import { AuditoriaCrudService } from '../../src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from '../../src/shared/services/terceros-helper.service';
 import { DominiosService } from '../../src/shared/utils/dominios/dominios.service';
+import { EjecutorDependenciaService } from '../../src/application/ejecutor-dependencia/ejecutor-dependencia.service';
 
 export const ACCION_ID = '672d3050f7814a9a0c5261d4';
 export const DEP_LIDER = 14;
 export const DEP_APOYO = 22;
 export const DEP_AJENA = 99;
+export const PLAN_ACCION = '663a111111111111111111a1';
 
 export function respuestaCrud(data: any, count?: number) {
   return {
@@ -59,13 +61,15 @@ export interface OpcionesEscenario {
   dependenciasPersona?: number[];
   terceros?: Record<number, string>;
   terceroFalla?: number[];
+  /** Planes que el ejecutor tiene asignados (ejecutor_plan). */
+  planesEjecutor?: string[];
 }
 
 /** Arma el service con el CRUD, Terceros y Oikos simulados según el escenario. */
 export async function crearEscenario(opciones: OpcionesEscenario = {}) {
   const accion =
     opciones.accion === undefined
-      ? { _id: ACCION_ID, activo: true }
+      ? { _id: ACCION_ID, activo: true, plan_mejoramiento_id: PLAN_ACCION }
       : opciones.accion;
   const crud = {
     traerDataCrud: jest.fn(async (endpoint: string) => {
@@ -108,12 +112,19 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
     ),
   };
 
+  const ejecutorDependencia = {
+    getPlanIdsDeEjecutor: jest.fn(
+      async () => opciones.planesEjecutor ?? [],
+    ),
+  };
+
   const modulo = await Test.createTestingModule({
     providers: [
       ComentarioAccionService,
       { provide: AuditoriaCrudService, useValue: crud },
       { provide: TercerosHelperService, useValue: terceros },
       { provide: DominiosService, useValue: dominios },
+      { provide: EjecutorDependenciaService, useValue: ejecutorDependencia },
     ],
   }).compile();
 
@@ -122,5 +133,6 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
     crud,
     terceros,
     dominios,
+    ejecutorDependencia,
   };
 }

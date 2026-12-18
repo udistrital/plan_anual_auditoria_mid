@@ -58,14 +58,14 @@ export class InformeController {
     return await this.informeService.getByAuditoria(auditoriaId);
   }
 
-  @Put('auditoria/:auditoriaId/numeracion-hallazgo')
+  @Put('auditoria/numeracion-hallazgo/:auditoria_id')
   @ApiOperation({
     summary: 'Asignar/recalcular la numeración de hallazgos del informe',
     description:
       'Calcula y persiste el número jerárquico {tema}.{subtema}.{hallazgo} (no_hallazgo) en los hallazgos activos del informe de la auditoría. Idempotente.',
   })
   @ApiParam({
-    name: 'auditoriaId',
+    name: 'auditoria_id',
     type: 'string',
     description: 'ID de la auditoría',
   })
@@ -74,7 +74,7 @@ export class InformeController {
     description: 'Resumen: { total, sellados, fallidos }',
   })
   @ApiResponse({ status: 404, description: 'Informe no encontrado' })
-  async actualizarNumeracionHallazgo(@Param('auditoriaId') auditoriaId: string) {
+  async actualizarNumeracionHallazgo(@Param('auditoria_id') auditoriaId: string) {
     return await this.informeService.sellarHallazgos(auditoriaId);
   }
 }

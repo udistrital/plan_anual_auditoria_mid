@@ -10,6 +10,7 @@ import {
   DEP_AJENA,
   DEP_APOYO,
   DEP_LIDER,
+  PLAN_ACCION,
   crearEscenario,
 } from '../../../test/fixtures/comentario-accion';
 
@@ -94,6 +95,53 @@ describe('ComentarioAccionService.publicar', () => {
       'comentario-accion',
       expect.objectContaining({ dependencia_id: DEP_LIDER }),
     );
+  });
+
+  it('el ejecutor comenta si el plan de la acción está entre sus planes asignados (201)', async () => {
+    const { service, crud, ejecutorDependencia } = await crearEscenario({
+      planesEjecutor: [PLAN_ACCION, '663a222222222222222222b2'],
+    });
+
+    const r = await service.publicar(
+      ACCION_ID,
+      cuerpo({ usuario_id: 404, usuario_rol: environment.FORO_ACCION.ROL_EJECUTOR }),
+    );
+
+    expect(ejecutorDependencia.getPlanIdsDeEjecutor).toHaveBeenCalledWith(404);
+    expect(r.Status).toBe(HttpStatus.CREATED);
+    // No comenta en representación de una dependencia: no lleva dependencia_id
+    expect(crud.post).toHaveBeenCalledWith('comentario-accion', {
+      accion_mejora_id: ACCION_ID,
+      mensaje: 'Se cargarán las firmas en el próximo corte.',
+      usuario_id: 404,
+      usuario_rol: environment.FORO_ACCION.ROL_EJECUTOR,
+    });
+  });
+
+  it('el ejecutor sin el plan de la acción recibe 403 y no escribe nada', async () => {
+    const { service, crud } = await crearEscenario({
+      planesEjecutor: ['663a999999999999999999c9'],
+    });
+
+    await expect(
+      service.publicar(
+        ACCION_ID,
+        cuerpo({ usuario_id: 404, usuario_rol: environment.FORO_ACCION.ROL_EJECUTOR }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(crud.post).not.toHaveBeenCalled();
+  });
+
+  it('el ejecutor sin planes asignados recibe 403', async () => {
+    const { service, crud } = await crearEscenario({ planesEjecutor: [] });
+
+    await expect(
+      service.publicar(
+        ACCION_ID,
+        cuerpo({ usuario_id: 404, usuario_rol: environment.FORO_ACCION.ROL_EJECUTOR }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(crud.post).not.toHaveBeenCalled();
   });
 
   it('una dependencia que no es responsable recibe 403 y no se escribe nada', async () => {

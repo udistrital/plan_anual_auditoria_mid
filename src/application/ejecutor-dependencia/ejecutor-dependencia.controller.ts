@@ -54,13 +54,13 @@ export class EjecutorDependenciaController {
     }
   }
 
-  @Get('dependencia/:dependenciaId/planes')
+  @Get('dependencia/planes/:dependencia_id')
   @ApiOperation({
     summary:
       'Planes de mejoramiento de la dependencia (cadena auditoría padre → auditoría → plan).',
   })
   @ApiParam({
-    name: 'dependenciaId',
+    name: 'dependencia_id',
     required: true,
     description: 'Código de la dependencia.',
   })
@@ -68,7 +68,7 @@ export class EjecutorDependenciaController {
   @ApiResponse({ status: 404, description: 'Error en la consulta.' })
   async getPlanesPorDependencia(
     @Res() res: any,
-    @Param('dependenciaId', ParseIntPipe) dependenciaId: number,
+    @Param('dependencia_id', ParseIntPipe) dependenciaId: number,
   ) {
     try {
       const data =
@@ -86,13 +86,13 @@ export class EjecutorDependenciaController {
     }
   }
 
-  @Get('ejecutor/:usuarioId/planes')
+  @Get('ejecutor/planes/:usuario_id')
   @ApiOperation({
     summary:
       'Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía ejecutor_plan).',
   })
   @ApiParam({
-    name: 'usuarioId',
+    name: 'usuario_id',
     required: true,
     description: 'ID del usuario (tercero) ejecutor.',
   })
@@ -100,7 +100,7 @@ export class EjecutorDependenciaController {
   @ApiResponse({ status: 404, description: 'Error en la consulta.' })
   async getPlanesPorEjecutor(
     @Res() res: any,
-    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Param('usuario_id', ParseIntPipe) usuarioId: number,
   ) {
     try {
       const data =

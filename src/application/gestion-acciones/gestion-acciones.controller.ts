@@ -69,18 +69,18 @@ export class GestionAccionesController {
     }
   }
 
-  @Get('auditado/:personaId/:cargoId/resumen')
+  @Get('auditado/resumen/:persona_id/:cargo_id')
   @ApiOperation({
     summary:
       'Conteos de las acciones de los planes aprobados de las dependencias del auditado, por grupo de estado.',
   })
   @ApiParam({
-    name: 'personaId',
+    name: 'persona_id',
     required: true,
     description: 'ID de la persona (tercero).',
   })
   @ApiParam({
-    name: 'cargoId',
+    name: 'cargo_id',
     required: true,
     description: 'ID del cargo (312 o 320).',
   })
@@ -90,8 +90,8 @@ export class GestionAccionesController {
   @ApiResponse({ status: 404, description: 'Error en la consulta.' })
   async getResumenAuditado(
     @Res() res: any,
-    @Param('personaId', ParseIntPipe) personaId: number,
-    @Param('cargoId', ParseIntPipe) cargoId: number,
+    @Param('persona_id', ParseIntPipe) personaId: number,
+    @Param('cargo_id', ParseIntPipe) cargoId: number,
     @Query() queryParams: any,
   ) {
     try {
@@ -172,13 +172,102 @@ export class GestionAccionesController {
     }
   }
 
-  @Get('auditor/:personaId/resumen')
+  @Get('ejecutor/resumen/:usuarioId')
+  @ApiOperation({
+    summary:
+      'Conteos de las acciones de los planes que el ejecutor tiene asignados, por grupo de estado.',
+  })
+  @ApiParam({
+    name: 'usuarioId',
+    required: true,
+    description: 'ID de la persona (tercero) con rol Ejecutor.',
+  })
+  @ApiQuery({ name: 'vigencia_id', required: true })
+  @ApiQuery({ name: 'tipo_evaluacion_id', required: true })
+  @ApiResponse({ status: 200, description: 'Resumen obtenido con éxito.' })
+  @ApiResponse({ status: 404, description: 'Error en la consulta.' })
+  async getResumenEjecutor(
+    @Res() res: any,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Query() queryParams: any,
+  ) {
+    try {
+      const data = await this.gestionAccionesService.getResumenEjecutor(
+        usuarioId,
+        queryParams,
+      );
+      res.status(HttpStatus.OK).json(data);
+    } catch (error) {
+      res.status(HttpStatus.NOT_FOUND).json({
+        Success: false,
+        Status: HttpStatus.NOT_FOUND,
+        Message: 'Error en servicio GetResumenEjecutor.',
+        Data: error.message,
+      });
+    }
+  }
+
+  @Get('ejecutor/:usuarioId')
+  @ApiOperation({
+    summary:
+      'Lista las acciones de los planes que el ejecutor tiene asignados (ejecutor_plan).',
+  })
+  @ApiParam({
+    name: 'usuarioId',
+    required: true,
+    description: 'ID de la persona (tercero) con rol Ejecutor.',
+  })
+  @ApiQuery({ name: 'vigencia_id', required: true })
+  @ApiQuery({ name: 'tipo_evaluacion_id', required: true })
+  @ApiQuery({
+    name: 'grupo',
+    required: false,
+    enum: [
+      'PENDIENTE_HABILITAR',
+      'CARGUE_ABIERTO',
+      'EN_REVISION',
+      'CALIFICADAS',
+      'EN_RIESGO',
+    ],
+  })
+  @ApiQuery({ name: 'no_auditoria', required: false })
+  @ApiQuery({ name: 'accion_hallazgo', required: false })
+  @ApiQuery({ name: 'dependencia', required: false })
+  @ApiQuery({ name: 'auditor', required: false })
+  @ApiQuery({ name: 'desde', required: false, description: 'Cronograma desde (ISO).' })
+  @ApiQuery({ name: 'hasta', required: false, description: 'Cronograma hasta (ISO).' })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'offset', required: false })
+  @ApiResponse({ status: 200, description: 'Lista obtenida con éxito.' })
+  @ApiResponse({ status: 404, description: 'Error en la consulta.' })
+  async getAllEjecutor(
+    @Res() res: any,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @Query() queryParams: any,
+  ) {
+    try {
+      const data = await this.gestionAccionesService.getAllEjecutor(
+        usuarioId,
+        queryParams,
+      );
+      res.status(HttpStatus.OK).json(data);
+    } catch (error) {
+      res.status(HttpStatus.NOT_FOUND).json({
+        Success: false,
+        Status: HttpStatus.NOT_FOUND,
+        Message: 'Error en servicio GetAllEjecutor.',
+        Data: error.message,
+      });
+    }
+  }
+
+  @Get('auditor/resumen/:persona_id')
   @ApiOperation({
     summary:
       'Conteos de las acciones de los planes aprobados que ve el auditor, por grupo de estado.',
   })
   @ApiParam({
-    name: 'personaId',
+    name: 'persona_id',
     required: true,
     description: 'ID de la persona (tercero) del auditor.',
   })
@@ -194,7 +283,7 @@ export class GestionAccionesController {
   @ApiResponse({ status: 404, description: 'Error en la consulta.' })
   async getResumenAuditor(
     @Res() res: any,
-    @Param('personaId', ParseIntPipe) personaId: number,
+    @Param('persona_id', ParseIntPipe) personaId: number,
     @Query() queryParams: any,
   ) {
     try {

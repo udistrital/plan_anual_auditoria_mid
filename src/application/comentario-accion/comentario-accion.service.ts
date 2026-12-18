@@ -12,6 +12,7 @@ import { environment } from 'src/config/configuration';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
 import {
   ComentarioAccionRespuesta,
   CrearComentarioAccionDto,
@@ -19,6 +20,7 @@ import {
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
 
 const { ETIQUETAS_ROL, CARGO, FORO_ACCION } = environment;
+const ROL_EJECUTOR = (FORO_ACCION as any).ROL_EJECUTOR as string;
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 const TAMANO_LOTE = 10;
@@ -47,6 +49,7 @@ export class ComentarioAccionService {
     private readonly auditoriaCrudService: AuditoriaCrudService,
     private readonly tercerosHelper: TercerosHelperService,
     private readonly dominiosService: DominiosService,
+    private readonly ejecutorDependenciaService: EjecutorDependenciaService,
   ) {}
 
   async listar(accionId: string, query: any) {
@@ -182,6 +185,11 @@ export class ComentarioAccionService {
     if (FORO_ACCION.ROLES_CONTROL_INTERNO.includes(rol)) {
       return { puede: true };
     }
+    // El Ejecutor comenta si el plan de la acción está entre los que tiene
+    // asignados como ejecutor (tabla puente ejecutor_plan), no por dependencia/cargo.
+    if (rol === ROL_EJECUTOR) {
+      return this.participacionEjecutor(accionId, personaId);
+    }
     const cargoId = FORO_ACCION.ROLES_DEPENDENCIA.includes(rol)
       ? CARGO_POR_ROL[rol]
       : undefined;
@@ -207,6 +215,33 @@ export class ComentarioAccionService {
     const elegida =
       coinciden.find((r: any) => r.dependencia_lider) ?? coinciden[0];
     return { puede: true, dependencia_id: Number(elegida.dependencia_id) };
+  }
+
+  /**
+   * El Ejecutor participa si la acción pertenece a uno de los planes que tiene
+   * asignados como ejecutor (ejecutor_plan). No guarda dependencia_id: no comenta
+   * en representación de una dependencia responsable.
+   */
+  private async participacionEjecutor(
+    accionId: string,
+    personaId: number,
+  ): Promise<Participacion> {
+    const accion = await this.obtenerAccion(accionId);
+    const planAccion = this.idDeRef(accion?.plan_mejoramiento_id);
+    if (!planAccion) {
+      return { puede: false };
+    }
+
+    const planesEjecutor =
+      await this.ejecutorDependenciaService.getPlanIdsDeEjecutor(personaId);
+    return { puede: planesEjecutor.includes(planAccion) };
+  }
+
+  /** Normaliza una referencia (ObjectId poblado o string) a su _id. */
+  private idDeRef(ref: any): string | null {
+    if (!ref) return null;
+    if (typeof ref === 'object') return ref._id ? String(ref._id) : null;
+    return String(ref);
   }
 
   private async obtenerAccion(accionId: string) {

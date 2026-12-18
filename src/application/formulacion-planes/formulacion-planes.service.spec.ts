@@ -6,6 +6,8 @@ import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dep
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
+import { FormulacionExternaService } from './formulacion-externa.service';
 import { environment } from 'src/config/configuration';
 
 const ESTADO = environment.PLAN_MEJORAMIENTO_ESTADO;
@@ -225,6 +227,20 @@ describe('FormulacionPlanesService', () => {
         {
           provide: EjecutorDependenciaService,
           useValue: { getPlanIdsDeEjecutor },
+        },
+        {
+          // Id del tipo externo; las pruebas internas usan otro tipo, así que esExterna es false.
+          provide: TipoEvaluacionExternaService,
+          useValue: { getId: jest.fn().mockResolvedValue(9999) },
+        },
+        {
+          provide: FormulacionExternaService,
+          useValue: {
+            resumen: jest.fn(),
+            lista: jest.fn(),
+            resumenAuditor: jest.fn(),
+            listaAuditor: jest.fn(),
+          },
         },
         {
           provide: DominiosService,

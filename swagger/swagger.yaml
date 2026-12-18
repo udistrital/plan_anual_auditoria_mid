@@ -593,11 +593,11 @@ paths:
       summary: Obtiene un plan por ID.
       tags:
         - Plan Auditoría
-  /plan-auditoria/{id}/generar-auditorias:
+  /plan-auditoria/auditorias/{plan_auditoria_id}:
     post:
       operationId: PlanAuditoriaController_generarAuditorias
       parameters:
-        - name: id
+        - name: plan_auditoria_id
           required: true
           in: path
           description: ID del plan de auditoría.
@@ -800,7 +800,7 @@ paths:
       summary: Obtener informes por auditoría
       tags:
         - Informe
-  /informe/auditoria/{auditoriaId}/numeracion-hallazgo:
+  /informe/auditoria/numeracion-hallazgo/{auditoria_id}:
     put:
       description: >-
         Calcula y persiste el número jerárquico {tema}.{subtema}.{hallazgo}
@@ -808,7 +808,7 @@ paths:
         Idempotente.
       operationId: InformeController_actualizarNumeracionHallazgo
       parameters:
-        - name: auditoriaId
+        - name: auditoria_id
           required: true
           in: path
           description: ID de la auditoría
@@ -822,11 +822,11 @@ paths:
       summary: Asignar/recalcular la numeración de hallazgos del informe
       tags:
         - Informe
-  /auditado/{personaId}/documento:
+  /auditado/documento/{persona_id}:
     get:
       operationId: AuditadoController_filtrarDocumentosPorDependencia
       parameters:
-        - name: personaId
+        - name: persona_id
           required: true
           in: path
           description: ID del auditado para filtrar los documentos.
@@ -1000,11 +1000,11 @@ paths:
         del plan mientras no esté aprobado.
       tags:
         - Plan Mejoramiento
-  /plan-mejoramiento/{id}/numerar-acciones:
+  /plan-mejoramiento/numeracion-acciones/{plan_mejoramiento_id}:
     post:
       operationId: PlanMejoramientoController_numerarPlanAprobado
       parameters:
-        - name: id
+        - name: plan_mejoramiento_id
           required: true
           in: path
           description: ID del plan de mejoramiento.
@@ -1022,11 +1022,11 @@ paths:
         no lo tienen.
       tags:
         - Plan Mejoramiento
-  /plan-mejoramiento/{id}/aprobar:
+  /plan-mejoramiento/aprobaciones/{plan_mejoramiento_id}:
     post:
       operationId: PlanMejoramientoController_aprobar
       parameters:
-        - name: id
+        - name: plan_mejoramiento_id
           required: true
           in: path
           description: ID del plan de mejoramiento.
@@ -1235,17 +1235,17 @@ paths:
         auditores y dependencias resueltos.
       tags:
         - Gestión de Acciones
-  /gestion-accion/auditado/{personaId}/{cargoId}/resumen:
+  /gestion-accion/auditado/resumen/{persona_id}/{cargo_id}:
     get:
       operationId: GestionAccionesController_getResumenAuditado
       parameters:
-        - name: personaId
+        - name: persona_id
           required: true
           in: path
           description: ID de la persona (tercero).
           schema:
             type: number
-        - name: cargoId
+        - name: cargo_id
           required: true
           in: path
           description: ID del cargo (312 o 320).
@@ -1348,11 +1348,112 @@ paths:
         auditado.
       tags:
         - Gestión de Acciones
-  /gestion-accion/auditor/{personaId}/resumen:
+  /gestion-accion/ejecutor/resumen/{usuarioId}:
+    get:
+      operationId: GestionAccionesController_getResumenEjecutor
+      parameters:
+        - name: usuarioId
+          required: true
+          in: path
+          description: ID de la persona (tercero) con rol Ejecutor.
+          schema:
+            type: number
+        - name: tipo_evaluacion_id
+          required: true
+          in: query
+          schema: {}
+        - name: vigencia_id
+          required: true
+          in: query
+          schema: {}
+      responses:
+        '200':
+          description: Resumen obtenido con éxito.
+        '404':
+          description: Error en la consulta.
+      summary: >-
+        Conteos de las acciones de los planes que el ejecutor tiene asignados,
+        por grupo de estado.
+      tags:
+        - Gestión de Acciones
+  /gestion-accion/ejecutor/{usuarioId}:
+    get:
+      operationId: GestionAccionesController_getAllEjecutor
+      parameters:
+        - name: usuarioId
+          required: true
+          in: path
+          description: ID de la persona (tercero) con rol Ejecutor.
+          schema:
+            type: number
+        - name: offset
+          required: false
+          in: query
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          schema: {}
+        - name: hasta
+          required: false
+          in: query
+          description: Cronograma hasta (ISO).
+          schema: {}
+        - name: desde
+          required: false
+          in: query
+          description: Cronograma desde (ISO).
+          schema: {}
+        - name: auditor
+          required: false
+          in: query
+          schema: {}
+        - name: dependencia
+          required: false
+          in: query
+          schema: {}
+        - name: accion_hallazgo
+          required: false
+          in: query
+          schema: {}
+        - name: no_auditoria
+          required: false
+          in: query
+          schema: {}
+        - name: grupo
+          required: false
+          in: query
+          schema:
+            enum:
+              - PENDIENTE_HABILITAR
+              - CARGUE_ABIERTO
+              - EN_REVISION
+              - CALIFICADAS
+              - EN_RIESGO
+            type: string
+        - name: tipo_evaluacion_id
+          required: true
+          in: query
+          schema: {}
+        - name: vigencia_id
+          required: true
+          in: query
+          schema: {}
+      responses:
+        '200':
+          description: Lista obtenida con éxito.
+        '404':
+          description: Error en la consulta.
+      summary: >-
+        Lista las acciones de los planes que el ejecutor tiene asignados
+        (ejecutor_plan).
+      tags:
+        - Gestión de Acciones
+  /gestion-accion/auditor/resumen/{persona_id}:
     get:
       operationId: GestionAccionesController_getResumenAuditor
       parameters:
-        - name: personaId
+        - name: persona_id
           required: true
           in: path
           description: ID de la persona (tercero) del auditor.
@@ -1467,17 +1568,92 @@ paths:
         alcance.
       tags:
         - Gestión de Acciones
-  /plan-mejoramiento/formulacion/auditado/{personaId}/{cargoId}/resumen:
+  /ejecutor-dependencia:
+    get:
+      operationId: EjecutorDependenciaController_getEjecutores
+      parameters:
+        - name: offset
+          required: false
+          in: query
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          schema: {}
+        - name: busqueda
+          required: false
+          in: query
+          description: Texto sobre el nombre o código de la dependencia.
+          schema: {}
+        - name: usuario_id
+          required: false
+          in: query
+          schema: {}
+        - name: dependencia_id
+          required: false
+          in: query
+          schema: {}
+      responses:
+        '200':
+          description: Lista obtenida con éxito.
+        '404':
+          description: Error en la consulta.
+      summary: >-
+        Lista las dependencias con su(s) ejecutor(es) vigente(s), con nombre de
+        dependencia y de usuario.
+      tags:
+        - Ejecutor por Dependencia
+  /ejecutor-dependencia/dependencia/planes/{dependencia_id}:
+    get:
+      operationId: EjecutorDependenciaController_getPlanesPorDependencia
+      parameters:
+        - name: dependencia_id
+          required: true
+          in: path
+          description: Código de la dependencia.
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Lista obtenida con éxito.
+        '404':
+          description: Error en la consulta.
+      summary: >-
+        Planes de mejoramiento de la dependencia (cadena auditoría padre →
+        auditoría → plan).
+      tags:
+        - Ejecutor por Dependencia
+  /ejecutor-dependencia/ejecutor/planes/{usuario_id}:
+    get:
+      operationId: EjecutorDependenciaController_getPlanesPorEjecutor
+      parameters:
+        - name: usuario_id
+          required: true
+          in: path
+          description: ID del usuario (tercero) ejecutor.
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Lista obtenida con éxito.
+        '404':
+          description: Error en la consulta.
+      summary: >-
+        Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía
+        ejecutor_plan).
+      tags:
+        - Ejecutor por Dependencia
+  /plan-mejoramiento/formulacion/auditado/resumen/{persona_id}/{cargo_id}:
     get:
       operationId: FormulacionPlanesController_getResumen
       parameters:
-        - name: personaId
+        - name: persona_id
           required: true
           in: path
           description: ID de la persona (tercero).
           schema:
             type: number
-        - name: cargoId
+        - name: cargo_id
           required: true
           in: path
           description: ID del cargo (312 o 320).
@@ -1627,11 +1803,11 @@ paths:
         ejecutor, con el estado de su plan.
       tags:
         - Formulación de Planes
-  /plan-mejoramiento/formulacion/auditor/{personaId}/resumen:
+  /plan-mejoramiento/formulacion/auditor/resumen/{persona_id}:
     get:
       operationId: FormulacionPlanesController_getResumenAuditor
       parameters:
-        - name: personaId
+        - name: persona_id
           required: true
           in: path
           description: ID de la persona (tercero) del auditor.
@@ -1719,81 +1895,6 @@ paths:
         plazo y avance de dictamen de su plan.
       tags:
         - Formulación de Planes
-  /ejecutor-dependencia:
-    get:
-      operationId: EjecutorDependenciaController_getEjecutores
-      parameters:
-        - name: offset
-          required: false
-          in: query
-          schema: {}
-        - name: limit
-          required: false
-          in: query
-          schema: {}
-        - name: busqueda
-          required: false
-          in: query
-          description: Texto sobre el nombre o código de la dependencia.
-          schema: {}
-        - name: usuario_id
-          required: false
-          in: query
-          schema: {}
-        - name: dependencia_id
-          required: false
-          in: query
-          schema: {}
-      responses:
-        '200':
-          description: Lista obtenida con éxito.
-        '404':
-          description: Error en la consulta.
-      summary: >-
-        Lista las dependencias con su(s) ejecutor(es) vigente(s), con nombre de
-        dependencia y de usuario.
-      tags:
-        - Ejecutor por Dependencia
-  /ejecutor-dependencia/dependencia/{dependenciaId}/planes:
-    get:
-      operationId: EjecutorDependenciaController_getPlanesPorDependencia
-      parameters:
-        - name: dependenciaId
-          required: true
-          in: path
-          description: Código de la dependencia.
-          schema:
-            type: number
-      responses:
-        '200':
-          description: Lista obtenida con éxito.
-        '404':
-          description: Error en la consulta.
-      summary: >-
-        Planes de mejoramiento de la dependencia (cadena auditoría padre →
-        auditoría → plan).
-      tags:
-        - Ejecutor por Dependencia
-  /ejecutor-dependencia/ejecutor/{usuarioId}/planes:
-    get:
-      operationId: EjecutorDependenciaController_getPlanesPorEjecutor
-      parameters:
-        - name: usuarioId
-          required: true
-          in: path
-          description: ID del usuario (tercero) ejecutor.
-          schema:
-            type: number
-      responses:
-        '200':
-          description: Lista obtenida con éxito.
-        '404':
-          description: Error en la consulta.
-      summary: >-
-        Planes de mejoramiento asignados a un usuario con rol Ejecutor (vía
-        ejecutor_plan).
-      tags:
-        - Ejecutor por Dependencia
   /comentario-accion:
     get:
       operationId: ComentarioAccionController_listar
@@ -1922,6 +2023,28 @@ paths:
         '400':
           description: Parámetros inválidos.
       summary: Listar las auditorías externas (más recientes primero)
+      tags:
+        - Auditoría externa
+  /auditoria-externa/por-plan/{planId}:
+    get:
+      operationId: AuditoriaExternaController_obtenerPorPlan
+      parameters:
+        - name: planId
+          required: true
+          in: path
+          description: Id (ObjectId) del plan de mejoramiento externo.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Mismo detalle que GET /auditoria-externa/:id.
+        '400':
+          description: Id inválido.
+        '404':
+          description: El plan no corresponde a una auditoría externa.
+      summary: >-
+        Consultar la auditoría externa (con hallazgos, informe y plan) a partir
+        del id del plan de mejoramiento
       tags:
         - Auditoría externa
   /auditoria-externa/{id}:

@@ -13,7 +13,7 @@ import {
 export class AuditadoController {
   constructor(private readonly auditadoService: AuditadoService) {}
 
-  @Get(':personaId/documento')
+  @Get('documento/:persona_id')
   @ApiOperation({
     summary: 'Filtrar los documentos a visualizar para el auditado',
   })
@@ -26,7 +26,7 @@ export class AuditadoController {
     description: 'No se encontraron documentos para el auditado.',
   })
   @ApiParam({
-    name: 'personaId',
+    name: 'persona_id',
     required: true,
     description: 'ID del auditado para filtrar los documentos.',
   })
@@ -47,7 +47,7 @@ export class AuditadoController {
       'ID del tipo de documento para filtrar los documentos (opcional).',
   })
   async filtrarDocumentosPorDependencia(
-    @Param('personaId', ParseIntPipe) personaId: number,
+    @Param('persona_id', ParseIntPipe) personaId: number,
     @Query('auditoria_id') auditoriaId: string,
     @Query('cargo_id', ParseIntPipe) cargoId: number,
     @Query('tipo_documento_id') tipoDocumentoId?: string,

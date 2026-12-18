@@ -8,6 +8,7 @@ export const defaultConfig = {
     AUDITOR_ASISTENTE: 'Auditor Asistente',
     JEFE_DEPENDENCIA: 'Jefe Auditado',
     ASISTENTE_DEPENDENCIA: 'Asistente Auditado',
+    EJECUTOR_AUDITADO: 'Ejecutor',
   },
 
   // Foro de la acción de mejora (#948): códigos de rol, iguales en todos los ambientes
@@ -22,6 +23,8 @@ export const defaultConfig = {
     ],
     // Comentan si alguna de sus dependencias es responsable (líder o apoyo) de la acción
     ROLES_DEPENDENCIA: ['JEFE_DEPENDENCIA', 'ASISTENTE_DEPENDENCIA'],
+    // Comenta si el plan de la acción está entre los que tiene asignados como ejecutor (ejecutor_plan)
+    ROL_EJECUTOR: 'EJECUTOR_AUDITADO',
     LONGITUD_MAXIMA_MENSAJE: 1000,
     LIMITE_POR_DEFECTO: 20,
     LIMITE_MAXIMO: 100,
