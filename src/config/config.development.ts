@@ -34,13 +34,13 @@ export const developmentConfig = {
     AUDITORIA_INTERNA: 6770,
     SEGUIMIENTO: 6771,
     INFORME: 6772,
-    // TODO(#953): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros)
-    AUDITORIA_EXTERNA: 0,
+    // Parámetro "Auditoría Externa" del tipo TE (creado por el SQL de #970 en Parámetros de pruebas)
+    AUDITORIA_EXTERNA: 8459,
   },
 
   ESTADO_AUDITORIA_EXTERNA: {
-    // TODO(#953): id del parámetro "Registrada" (lo crea el SQL de Parámetros)
-    REGISTRADA: 0,
+    // Parámetro "Registrada" del tipo EST_AUD_EXT (creado por el SQL de #970 en Parámetros de pruebas)
+    REGISTRADA: 8460,
   },
 
   DOCUMENTO: {
