@@ -58,8 +58,7 @@ export class GestionExternaService {
     filtros: { vigencia_id: number; tipo_evaluacion_id: number },
     alcance: AlcanceConsulta,
   ): Promise<FilaGestionAccion[]> {
-    // El tipo externo puede ser 0 (respaldo mientras no exista el parámetro); el llamador ya validó
-    // que la consulta es de externas, así que aquí solo se exige la vigencia.
+    // El llamador ya validó el id configurado de auditorías externas.
     if (!filtros.vigencia_id) return [];
 
     // 1. Auditado: sin dependencias vinculadas no tiene acciones que ver

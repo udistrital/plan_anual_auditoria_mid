@@ -100,7 +100,7 @@ describe('AuditoriaExternaService.registrar', () => {
         auditoria_externa_id: 'id-auditoria-externa',
         estado_id: environment.PLAN_MEJORAMIENTO_ESTADO.SIN_PLAN_MEJORAMIENTO,
         fuente: FUENTE_ID,
-        // El tipo se resuelve desde Parámetros (mock del fixture), no el 0 fijo del ambiente.
+        // Los identificadores numéricos de tipo y estado se toman de la configuración.
         tipo_evaluacion_id: TIPO_EVALUACION_EXTERNA_ID,
         vigencia_id: 2025,
       }),

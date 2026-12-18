@@ -187,11 +187,7 @@ export class GestionAccionesService {
     private readonly gestionExterna: GestionExternaService,
   ) {}
 
-  /**
-   * true si el tipo de evaluación corresponde al de auditoría externa (resuelto desde Parámetros).
-   * Mientras el parámetro "Auditoría Externa" no exista, su id resuelto es 0; por eso se compara
-   * contra el id resuelto sin descartar el 0 (las internas usan ids > 0, p. ej. 6770).
-   */
+  /** true si el tipo de evaluación corresponde al id numérico de auditoría externa. */
   private async esExterna(tipoEvaluacionId: number): Promise<boolean> {
     const externaId = await this.tipoEvaluacionExterna.getId();
     return tipoEvaluacionId === externaId;
@@ -660,8 +656,7 @@ export class GestionAccionesService {
 
     // Auditoría externa: las acciones salen de un modelo paralelo (auditoria-externa*,
     // plan por auditoria_externa_id). El resto del flujo (filtrar, paginar, contar) es común.
-    // Se evalúa antes del guard de tipo interno porque, mientras el parámetro "Auditoría Externa"
-    // no exista, su id resuelto es 0 y ese 0 identifica a las externas.
+    // Se evalúa antes del guard de tipo interno usando el id numérico configurado.
     if (await this.esExterna(filtros.tipo_evaluacion_id)) {
       return this.gestionExterna.construirFilas(
         {

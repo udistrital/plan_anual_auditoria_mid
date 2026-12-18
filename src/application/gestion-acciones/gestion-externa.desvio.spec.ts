@@ -148,9 +148,8 @@ describe('GestionAccionesService (tipo externo = 0, sin parámetro A_EXT)', () =
           useValue: { getPlanIdsDeEjecutor: jest.fn().mockResolvedValue([]) },
         },
         {
-          // Sin el parámetro, el id externo resuelto es 0.
           provide: TipoEvaluacionExternaService,
-          useValue: { getId: jest.fn().mockResolvedValue(0) },
+          useValue: { getId: jest.fn().mockResolvedValue(8459) },
         },
         { provide: GestionExternaService, useValue: { construirFilas } },
       ],
@@ -158,14 +157,14 @@ describe('GestionAccionesService (tipo externo = 0, sin parámetro A_EXT)', () =
     service = module.get(GestionAccionesService);
   });
 
-  it('trata tipo_evaluacion_id 0 como externo y delega al servicio externo', async () => {
+  it('trata tipo_evaluacion_id 8459 como externo y delega al servicio externo', async () => {
     await service.getAllAuditado(10, 312, {
       vigencia_id: '7087',
-      tipo_evaluacion_id: '0',
+      tipo_evaluacion_id: '8459',
     });
 
     expect(construirFilas).toHaveBeenCalledWith(
-      { vigencia_id: 7087, tipo_evaluacion_id: 0 },
+      { vigencia_id: 7087, tipo_evaluacion_id: 8459 },
       { tipo: 'auditado', personaId: 10, cargoId: 312 },
     );
   });

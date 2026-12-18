@@ -107,12 +107,8 @@ export class FormulacionPlanesService {
     private readonly formulacionExterna: FormulacionExternaService,
   ) {}
 
-  /** true si la consulta es de auditorías externas (su tipo de evaluación resuelto). */
+  /** true si la consulta corresponde al id numérico de auditoría externa. */
   private async esExterna(query: any): Promise<boolean> {
-    // Mientras el parámetro "Auditoría Externa" no exista en Parámetros, su id resuelto es 0 (el
-    // respaldo del ambiente) y los planes externos se guardan con tipo_evaluacion_id 0. Por eso se
-    // compara contra el id resuelto sin descartar el 0, pero solo si el tipo viene en la consulta
-    // (ausente = interna, se conserva el comportamiento previo).
     const crudo = query?.tipo_evaluacion_id;
     if (crudo === undefined || crudo === null || crudo === '') return false;
     const tipo = Number(crudo);

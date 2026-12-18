@@ -130,8 +130,7 @@ export class FormulacionExternaService {
     filtros: FiltrosExterna,
     dependenciaIds: number[] | null,
   ): Promise<FilaFormulacion[]> {
-    // El tipo de evaluación externa puede ser 0 (respaldo mientras no exista el parámetro); el
-    // branch esExterna ya validó que corresponde a externas, así que aquí basta la vigencia.
+    // El branch esExterna ya validó el id configurado de auditorías externas.
     if (!filtros.vigencia_id) return [];
 
     const auditorias = await this.auditoriasExternas(
@@ -227,15 +226,19 @@ export class FormulacionExternaService {
     dependenciaIds: number[] | null,
   ): Promise<any[]> {
     if (dependenciaIds && !dependenciaIds.length) return [];
-    const condiciones = [`vigencia_id:${vigenciaId}`, 'activo:true'];
-    if (dependenciaIds && dependenciaIds.length) {
-      condiciones.push(`dependencia_id__in:${dependenciaIds.join('|')}`);
-    }
     const res = await this.crud.traerDataCrud('auditoria-externa', null, {
-      query: condiciones.join(','),
+      query: `vigencia_id:${vigenciaId},activo:true`,
       limit: 0,
     });
-    return res?.Data ?? [];
+    const auditorias: any[] = res?.Data ?? [];
+    if (!dependenciaIds) return auditorias;
+
+    const dependencias = new Set(dependenciaIds);
+    return auditorias.filter((auditoria) =>
+      (auditoria.dependencia_id ?? []).some((dependenciaId: number) =>
+        dependencias.has(Number(dependenciaId)),
+      ),
+    );
   }
 
   private async planesPorAuditoria(
