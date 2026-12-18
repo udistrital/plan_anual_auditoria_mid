@@ -1743,6 +1743,56 @@
         ]
       }
     },
+    "/gestion-accion/cargue-avances": {
+      "put": {
+        "operationId": "GestionAccionesController_cambiarCargueAvances",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambiarCargueAvancesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cargue actualizado; Data: { total, actualizadas }."
+          },
+          "400": {
+            "description": "habilitar o usuario_id inválidos."
+          },
+          "403": {
+            "description": "El rol no puede cambiar el cargue de forma masiva."
+          },
+          "502": {
+            "description": "Falló el servicio CRUD; se revirtió lo ya cambiado."
+          }
+        },
+        "summary": "Bloquea o habilita el cargue de avances de todas las acciones que Gestión de Acciones puede mostrar, sin importar plan, vigencia ni filtros (Jefe de Control Interno y Auditor Experto).",
+        "tags": [
+          "Gestión de Acciones"
+        ]
+      },
+      "get": {
+        "operationId": "GestionAccionesController_estadoCargueAvances",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Data: { total, habilitadas }; bloqueadas = total - habilitadas."
+          },
+          "502": {
+            "description": "Falló el servicio CRUD."
+          }
+        },
+        "summary": "Estado del cargue de avances del conjunto de acciones que Gestión de Acciones puede mostrar (sin importar plan, vigencia ni filtros): total y cuántas tienen el cargue habilitado.",
+        "tags": [
+          "Gestión de Acciones"
+        ]
+      }
+    },
     "/gestion-accion": {
       "get": {
         "operationId": "GestionAccionesController_getAll",
@@ -3121,6 +3171,31 @@
             "type": "string"
           }
         }
+      },
+      "CambiarCargueAvancesDto": {
+        "type": "object",
+        "properties": {
+          "habilitar": {
+            "type": "boolean",
+            "description": "true habilita el cargue de avances; false lo bloquea para revisar.",
+            "example": false
+          },
+          "usuario_id": {
+            "type": "number",
+            "description": "Id (tercero) de quien hace el cambio.",
+            "example": 1234
+          },
+          "usuario_rol": {
+            "type": "string",
+            "description": "Rol con el que actúa. Solo JEFE_CONTROL_INTERNO y AUDITOR_EXPERTO pueden hacerlo de forma masiva.",
+            "example": "JEFE_CONTROL_INTERNO"
+          }
+        },
+        "required": [
+          "habilitar",
+          "usuario_id",
+          "usuario_rol"
+        ]
       },
       "CrearComentarioAccionDto": {
         "type": "object",

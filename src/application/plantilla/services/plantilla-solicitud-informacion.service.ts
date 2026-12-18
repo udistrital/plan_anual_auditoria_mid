@@ -8,6 +8,7 @@ import { ParametrosService } from 'src/shared/services/parametros.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { OikosService } from 'src/shared/services/oikos.service';
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
+import { htmlEnLinea } from 'src/shared/utils/html.util';
 
 const { PLANTILLAS, logoUDistritalOCI, contactoOCI, CARGO } = environment;
 
@@ -64,6 +65,8 @@ export class PlantillaSolicitudInformacionService {
         tipo_auditoria: auditoriaOSeguimiento.Nombre,
         auditores: auditores,
         tema: auditoria.tema,
+        // Va como punto seguido del primer párrafo del oficio
+        objetivo: htmlEnLinea(auditoria.objetivo),
         jefe_oci:
           jefeOci ||
           'No se encontró el jefe de la Oficina Asesora de Control Interno',

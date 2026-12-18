@@ -2,13 +2,13 @@ export const developmentConfig = {
   ID_DEPENDENCIA_OCI: 32,
 
   PLANTILLA_CARGUE_MASIVO_AUDITORIAS: '3bec3c19-2aef-449b-9283-fc9d60842c1d',
-  // TODO(#953): UUID en Nuxeo de plantilla_hallazgos_externos.xlsx (lo sube quien tenga acceso al gestor documental)
-  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '',
+  // UUID en Nuxeo (pruebas) de plantilla_hallazgos_externos.xlsx, registrada en #970
+  PLANTILLA_CARGUE_MASIVO_HALLAZGOS_EXTERNOS: '07e2043c-a573-43fc-aa9d-f3c645cfb1a5',
 
   PLANTILLAS: {
     CARTA_PRESENTACION: '6b05ea1816e92dc09c04e352',
     PROGRAMA_TRABAJO: '69970162f2322bbb590c4cd9',
-    SOLICITUD_INFORMACION: '6ad9fec1ecbd3ab33f8ae238',
+    SOLICITUD_INFORMACION: '6b1a80ec3b0f9f38f7560dfb',
     PLAN_ANUAL_AUDITORIA: '699624983a96467a89e4292f',
     INFORME_AUDITORIA_INTERNA: '6b1b32020c53210dcb4c6eff',
     INFORME_SEGUIMIENTO: '6afb933042f9e3dc00aaf276',
@@ -34,13 +34,13 @@ export const developmentConfig = {
     AUDITORIA_INTERNA: 6770,
     SEGUIMIENTO: 6771,
     INFORME: 6772,
-   // TODO(#953): id del parámetro "Auditoría Externa" (lo crea el SQL de Parámetros)
-    AUDITORIA_EXTERNA: 0,
+    // Parámetro "Auditoría Externa" del tipo TE (creado por el SQL de #970 en Parámetros de pruebas)
+    AUDITORIA_EXTERNA: 8459,
   },
 
   ESTADO_AUDITORIA_EXTERNA: {
-    // TODO(#953): id del parámetro "Registrada" (lo crea el SQL de Parámetros)
-    REGISTRADA: 0,
+    // Parámetro "Registrada" del tipo EST_AUD_EXT (creado por el SQL de #970 en Parámetros de pruebas)
+    REGISTRADA: 8460,
   },
 
   DOCUMENTO: {

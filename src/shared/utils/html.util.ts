@@ -46,3 +46,44 @@ export function textoPlanoAHtml(texto: string | null | undefined): string {
     )
     .join('');
 }
+
+/** Formato en línea que se conserva, siempre sin atributos. */
+const ETIQUETAS_EN_LINEA = /^(strong|b|em|i|u|s|sub|sup)$/i;
+
+/** Etiquetas en línea que se retiran dejando su texto, sin agregar espacio. */
+const ENVOLTORIOS_EN_LINEA = /^(span|a)$/i;
+
+/** Etiqueta HTML completa; admite `>` dentro de atributos entre comillas. */
+const ETIQUETA_HTML = /<(\/?)([a-z][a-z0-9]*)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+
+/**
+ * Convierte el HTML de Quill (o texto plano) en un fragmento de una sola línea,
+ * para insertarlo como continuación de un párrafo (punto seguido).
+ * Quita los bloques (párrafos, listas, títulos, saltos) y conserva el formato
+ * en línea sin atributos (estilos, eventos, enlaces), porque el renderizador
+ * inserta el resultado sin escapar. Agrega punto final si el texto no termina en un signo de cierre.
+ */
+export function htmlEnLinea(valor: string | null | undefined): string {
+  if (esHtmlVacio(valor)) return '';
+  const html = esHtml(valor) ? valor! : escaparHtml(valor!);
+  const enLinea = html
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(ETIQUETA_HTML, (_etiqueta, cierre: string, nombre: string) => {
+      if (ETIQUETAS_EN_LINEA.test(nombre)) {
+        return `<${cierre}${nombre.toLowerCase()}>`;
+      }
+      return ENVOLTORIOS_EN_LINEA.test(nombre) ? '' : ' ';
+    })
+    // Cualquier `<` que no sea una etiqueta permitida se trata como texto
+    .replace(/<(?!\/?(?:strong|b|em|i|u|s|sub|sup)>)/g, '&lt;')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
+
+  const textoVisible = enLinea
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .trim();
+  return /[.!?…]$/.test(textoVisible) ? enLinea : `${enLinea}.`;
+}
