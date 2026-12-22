@@ -88,6 +88,12 @@ export class FormulacionPlanesController {
     description: 'Estados del plan separados por coma.',
   })
   @ApiQuery({
+    name: 'solo_remitidos',
+    required: false,
+    description:
+      'true: solo las auditorías que la persona ve por hallazgos remitidos a sus dependencias (#987).',
+  })
+  @ApiQuery({
     name: 'busqueda',
     required: false,
     description: 'Texto sobre dependencia o título.',

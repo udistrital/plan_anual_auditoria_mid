@@ -140,6 +140,20 @@ describe('FormulacionPlanesService: hallazgos remitidos al auditado (#987)', () 
     });
   });
 
+  it('con solo_remitidos=true lista y cuenta solo las auditorías vistas por remitidos', async () => {
+    const { service } = await crearEscenario();
+
+    const { Data, MetaData } = await service.getAll(10, 312, {
+      ...query,
+      solo_remitidos: 'true',
+    });
+
+    expect(MetaData.Count).toBe(1);
+    expect(Data.map((f) => [f.auditoria_id, f.solo_remitidos])).toEqual([
+      ['a9', true],
+    ]);
+  });
+
   it('consulta los remitidos sin rechazados y solo pide las auditorías no listadas', async () => {
     const { service, crud, auditoriaService } = await crearEscenario();
 

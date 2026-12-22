@@ -46,6 +46,8 @@ interface FiltrosFormulacion {
   limit?: number;
   offset?: number;
   alcance: AlcanceAuditor;
+  /** Auditado (#987): solo las auditorías que la persona ve por hallazgos remitidos (chip de la bandeja). */
+  solo_remitidos: boolean;
 }
 
 export interface FilaFormulacion {
@@ -172,7 +174,10 @@ export class FormulacionPlanesService {
     // por hallazgos remitidos (#987, decisión 17) se suman aquí con el estado de su plan.
     const cantidades = new Map<number | null, number>();
     for (const e of por_estado) {
-      cantidades.set(e.estado_id, (cantidades.get(e.estado_id) ?? 0) + e.cantidad);
+      cantidades.set(
+        e.estado_id,
+        (cantidades.get(e.estado_id) ?? 0) + e.cantidad,
+      );
     }
     const planesRemitidas = await this.construirMapPlanes(
       soloRemitidas.map((a) => String(a._id)),
@@ -226,11 +231,15 @@ export class FormulacionPlanesService {
     }
 
     // Los hallazgos rechazados en el preinforme no llegan al plan
-    const res = await this.auditoriaCrudService.traerDataCrud('hallazgo', null, {
-      query: `dependencia_responsable_id__in:${dependenciaIds.join('|')},activo:true,rechazado__not:true`,
-      fields: '_id,auditoria_id',
-      limit: 0,
-    });
+    const res = await this.auditoriaCrudService.traerDataCrud(
+      'hallazgo',
+      null,
+      {
+        query: `dependencia_responsable_id__in:${dependenciaIds.join('|')},activo:true,rechazado__not:true`,
+        fields: '_id,auditoria_id',
+        limit: 0,
+      },
+    );
     for (const hallazgo of res?.Data ?? []) {
       const auditoriaId = this.idDeRef(hallazgo.auditoria_id);
       if (auditoriaId) {
@@ -256,7 +265,8 @@ export class FormulacionPlanesService {
     // getByIds trae la dependencia_id del padre: si es de la persona, ya la ve por dependencia
     const propias = new Set(dependenciaIds.map(Number));
     const soloRemitidas = auditorias.filter(
-      (a) => !this.comoLista(a.dependencia_id).some((d) => propias.has(Number(d))),
+      (a) =>
+        !this.comoLista(a.dependencia_id).some((d) => propias.has(Number(d))),
     );
     return { remitidosPorAuditoria, soloRemitidas };
   }
@@ -438,7 +448,10 @@ export class FormulacionPlanesService {
         filtros,
         new Set(propias.map((a) => String(a._id))),
       );
-    const auditorias = [...propias, ...soloRemitidas];
+    // El chip «Hallazgos remitidos» filtra antes de paginar para que el total y las páginas cuadren
+    const auditorias = filtros.solo_remitidos
+      ? soloRemitidas
+      : [...propias, ...soloRemitidas];
     const soloRemitidasIds = new Set(soloRemitidas.map((a) => String(a._id)));
     const planPorAuditoria = await this.construirMapPlanes(
       auditorias.map((a) => String(a._id)),
@@ -957,6 +970,7 @@ export class FormulacionPlanesService {
       limit: query?.limit != null ? Number(query.limit) : undefined,
       offset: query?.offset != null ? Number(query.offset) : undefined,
       alcance: query?.alcance === 'todas' ? 'todas' : 'asignadas',
+      solo_remitidos: String(query?.solo_remitidos) === 'true',
     };
   }
 

@@ -2735,6 +2735,13 @@
             "schema": {}
           },
           {
+            "name": "solo_remitidos",
+            "required": false,
+            "in": "query",
+            "description": "true: solo las auditorías que la persona ve por hallazgos remitidos a sus dependencias (#987).",
+            "schema": {}
+          },
+          {
             "name": "estado_ids",
             "required": false,
             "in": "query",
