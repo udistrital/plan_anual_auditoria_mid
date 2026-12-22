@@ -82,7 +82,7 @@ export class HallazgoRemisionController {
   @ApiResponse({
     status: HttpStatus.OK,
     description:
-      'Data: { hallazgo_id, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por, notificar_origen: { dependencia_origen_id } | null }. notificar_origen solo cuando se marca (para NOT-019).',
+      'Data: { hallazgo_id, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por, notificar: boolean }. notificar es true solo cuando se marca y la dependencia responsable no es de la auditoría: el MF envía NOT-019 a las dependencias de la auditoría.',
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,

@@ -171,16 +171,14 @@ export class RemisionHallazgoService {
     this.validarPlanEditable(contexto.plan);
     const planId = String(contexto.plan._id);
 
-    const [dependenciasPersona, rechazo, tieneAcciones, origen] =
-      await Promise.all([
-        this.tercerosHelper.getDependenciasByPersona(
-          usuario.usuarioId,
-          usuario.cargoId,
-        ),
-        this.ultimoRechazo(planId),
-        terminada ? this.tieneAcciones(id, planId) : Promise.resolve(false),
-        terminada ? this.origenUltimaRemision(id) : Promise.resolve(null),
-      ]);
+    const [dependenciasPersona, rechazo, tieneAcciones] = await Promise.all([
+      this.tercerosHelper.getDependenciasByPersona(
+        usuario.usuarioId,
+        usuario.cargoId,
+      ),
+      this.ultimoRechazo(planId),
+      terminada ? this.tieneAcciones(id, planId) : Promise.resolve(false),
+    ]);
 
     if (
       this.dependenciaDeLaPersona(
@@ -195,7 +193,7 @@ export class RemisionHallazgoService {
 
     const hallazgo = contexto.hallazgo;
     if (this.terminadaEfectiva(hallazgo, rechazo) === terminada) {
-      return this.respuestaFormulacion(id, terminada, hallazgo, null);
+      return this.respuestaFormulacion(id, terminada, hallazgo, false);
     }
     if (terminada && !tieneAcciones) {
       throw new ConflictException(
@@ -230,7 +228,7 @@ export class RemisionHallazgoService {
       id,
       terminada,
       { ...hallazgo, ...cambios },
-      terminada && origen !== null ? { dependencia_origen_id: origen } : null,
+      terminada && !this.esDeLaAuditoria(contexto),
     );
   }
 
@@ -355,32 +353,20 @@ export class RemisionHallazgoService {
     return rechazo === null || new Date(fecha).getTime() > rechazo.getTime();
   }
 
-  /** Dependencia de origen de la remisión activa más reciente del hallazgo. */
-  private async origenUltimaRemision(
-    hallazgoId: string,
-  ): Promise<number | null> {
-    const respuesta = await this.auditoriaCrudService.traerDataCrud(
-      'hallazgo-remision',
-      null,
-      {
-        query: `hallazgo_id:${hallazgoId},activo:true`,
-        fields: 'dependencia_origen_id',
-        sortby: 'fecha_creacion',
-        order: 'desc',
-        limit: 1,
-      },
-    );
-    const origen = Array.isArray(respuesta?.Data)
-      ? Number(respuesta.Data[0]?.dependencia_origen_id)
-      : NaN;
-    return Number.isInteger(origen) && origen > 0 ? origen : null;
+  /**
+   * El hallazgo volvió a una dependencia de la auditoría (p. ej. A → D → A): quien termina
+   * es la misma que envía el plan, así que no hay a quién avisar con NOT-019.
+   */
+  private esDeLaAuditoria(contexto: ContextoHallazgo): boolean {
+    const auditoria = new Set(contexto.dependenciasAuditoria);
+    return contexto.responsables.some((d) => auditoria.has(d));
   }
 
   private respuestaFormulacion(
     hallazgoId: string,
     terminada: boolean,
     hallazgo: any,
-    notificarOrigen: { dependencia_origen_id: number } | null,
+    notificar: boolean,
   ) {
     return {
       Success: true,
@@ -395,7 +381,8 @@ export class RemisionHallazgoService {
         formulacion_terminada_por: terminada
           ? (hallazgo.formulacion_terminada_por ?? null)
           : null,
-        notificar_origen: notificarOrigen,
+        // NOT-019 a las dependencias de la auditoría, que son las que envían el plan (#987, decisión 16)
+        notificar,
       },
     };
   }

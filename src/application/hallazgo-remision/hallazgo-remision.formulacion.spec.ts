@@ -48,7 +48,7 @@ const remitido = (
   });
 
 describe('RemisionHallazgoService.actualizarFormulacion', () => {
-  it('marca la formulación terminada y devuelve el origen para NOT-019 (200)', async () => {
+  it('marca la formulación terminada y pide NOT-019 a las dependencias de la auditoría (200)', async () => {
     const { service, crud } = await remitido();
 
     const r = await service.actualizarFormulacion(HALLAZGO_ID, cuerpo());
@@ -63,7 +63,7 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
       hallazgo_id: HALLAZGO_ID,
       formulacion_terminada: true,
       formulacion_terminada_por: 77001,
-      notificar_origen: { dependencia_origen_id: DEP_AUDITADA },
+      notificar: true,
     });
   });
 
@@ -87,7 +87,7 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
     expect(r.Data).toMatchObject({
       formulacion_terminada: false,
       fecha_formulacion_terminada: null,
-      notificar_origen: null,
+      notificar: false,
     });
   });
 
@@ -103,7 +103,7 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
     expect(r.Data).toMatchObject({
       formulacion_terminada: true,
       fecha_formulacion_terminada: MARCADO,
-      notificar_origen: null,
+      notificar: false,
     });
   });
 
@@ -136,16 +136,15 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
     const r = await service.actualizarFormulacion(HALLAZGO_ID, cuerpo());
 
     expect(crud.put).toHaveBeenCalled();
-    expect(r.Data.notificar_origen).toEqual({
-      dependencia_origen_id: DEP_AUDITADA,
-    });
+    expect(r.Data.notificar).toBe(true);
   });
 
-  it('el origen es el de la remisión más reciente (re-remisión)', async () => {
-    const { service } = await remitido(
-      { dependencia_responsable_id: [DEP_AUDITADA_2] },
+  it('cadena A → D → E: la última destino marca y se avisa a la auditoría, sin leer el histórico', async () => {
+    const DEP_E = 33;
+    const { service, crud } = await remitido(
+      { dependencia_responsable_id: [DEP_E] },
       {
-        dependenciasPersona: [DEP_AUDITADA_2],
+        dependenciasPersona: [DEP_E],
         remisiones: [
           { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_DESTINO },
           { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_AUDITADA },
@@ -155,18 +154,27 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
 
     const r = await service.actualizarFormulacion(HALLAZGO_ID, cuerpo());
 
-    expect(r.Data.notificar_origen).toEqual({
-      dependencia_origen_id: DEP_DESTINO,
+    expect(r.Data).toMatchObject({
+      formulacion_terminada: true,
+      notificar: true,
     });
+    const endpoints = crud.traerDataCrud.mock.calls.map((c) => c[0]);
+    expect(endpoints).not.toContain('hallazgo-remision');
   });
 
-  it('sin remisión activa marca igual, sin destinatario para el correo', async () => {
-    const { service } = await remitido({}, { remisiones: [] });
+  it('el hallazgo volvió a una dependencia de la auditoría (D → A): marca sin notificar', async () => {
+    const { service, crud } = await remitido(
+      { dependencia_responsable_id: [DEP_AUDITADA_2] },
+      { dependenciasPersona: [DEP_AUDITADA_2] },
+    );
 
     const r = await service.actualizarFormulacion(HALLAZGO_ID, cuerpo());
 
-    expect(r.Data.formulacion_terminada).toBe(true);
-    expect(r.Data.notificar_origen).toBeNull();
+    expect(crud.put).toHaveBeenCalled();
+    expect(r.Data).toMatchObject({
+      formulacion_terminada: true,
+      notificar: false,
+    });
   });
 
   it('marcar sin acciones (409)', async () => {
