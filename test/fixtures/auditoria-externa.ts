@@ -5,9 +5,12 @@ import { ParametrosService } from '../../src/shared/services/parametros.service'
 import { DominiosService } from '../../src/shared/utils/dominios/dominios.service';
 import { AuditoriaExternaRepositorio } from '../../src/application/auditoria-externa/auditoria-externa.repositorio';
 import { AuditoriaExternaService } from '../../src/application/auditoria-externa/auditoria-externa.service';
+import { TipoEvaluacionExternaService } from '../../src/shared/services/tipo-evaluacion-externa.service';
 
 export const AUDITORIA_EXTERNA_ID = '672d4a11f7814a9a0c5261e1';
 export const FUENTE_ID = 7158;
+/** Id del tipo de evaluación externa resuelto que usa el registro en las pruebas. */
+export const TIPO_EVALUACION_EXTERNA_ID = 6773;
 export const VIGENCIA_ID = 2025;
 export const DEPENDENCIA_ID = 32;
 
@@ -148,6 +151,9 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
         opciones.fuente === null ? [] : [{ Id: opciones.fuente ?? FUENTE_ID }],
     })),
   };
+  const tipoEvaluacionExterna = {
+    getId: jest.fn(async () => TIPO_EVALUACION_EXTERNA_ID),
+  };
 
   const module = await Test.createTestingModule({
     providers: [
@@ -156,6 +162,10 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
       { provide: AuditoriaCrudService, useValue: crud },
       { provide: DominiosService, useValue: dominios },
       { provide: ParametrosService, useValue: parametros },
+      {
+        provide: TipoEvaluacionExternaService,
+        useValue: tipoEvaluacionExterna,
+      },
     ],
   }).compile();
 
@@ -164,5 +174,6 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
     crud,
     dominios,
     parametros,
+    tipoEvaluacionExterna,
   };
 }

@@ -9,6 +9,7 @@ import { environment } from 'src/config/configuration';
 import {
   AUDITORIA_EXTERNA_ID,
   FUENTE_ID,
+  TIPO_EVALUACION_EXTERNA_ID,
   crearAuditoriaGuardada,
   crearCuerpoRegistro,
   crearEscenario,
@@ -99,7 +100,8 @@ describe('AuditoriaExternaService.registrar', () => {
         auditoria_externa_id: 'id-auditoria-externa',
         estado_id: environment.PLAN_MEJORAMIENTO_ESTADO.SIN_PLAN_MEJORAMIENTO,
         fuente: FUENTE_ID,
-        tipo_evaluacion_id: environment.TIPO_EVALUACION.AUDITORIA_EXTERNA,
+        // Los identificadores numéricos de tipo y estado se toman de la configuración.
+        tipo_evaluacion_id: TIPO_EVALUACION_EXTERNA_ID,
         vigencia_id: 2025,
       }),
     );
