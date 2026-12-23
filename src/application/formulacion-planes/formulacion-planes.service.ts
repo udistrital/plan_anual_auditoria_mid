@@ -23,6 +23,8 @@ const ESTADOS_POR_GRUPO = {
   en_formulacion: [
     ESTADO.CREANDO_PLAN_MEJORAMIENTO,
     ESTADO.RECHAZADO_PLAN_MEJORAMIENTO,
+    // #979: la firma de las dependencias es parte de la formulación, antes de enviar al auditor
+    ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO,
   ],
   en_revision: [ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR],
   aprobados: [ESTADO.APROBADO_PLAN_MEJORAMIENTO, ESTADO.FIN_PLAN_MEJORAMIENTO],
@@ -31,7 +33,10 @@ const ESTADOS_POR_GRUPO = {
 /** El auditor ve los planes rechazados aparte: son los que tienen observaciones suyas. */
 const ESTADOS_POR_GRUPO_AUDITOR = {
   sin_formular: [ESTADO.SIN_PLAN_MEJORAMIENTO],
-  en_formulacion: [ESTADO.CREANDO_PLAN_MEJORAMIENTO],
+  en_formulacion: [
+    ESTADO.CREANDO_PLAN_MEJORAMIENTO,
+    ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO,
+  ],
   en_revision: [ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR],
   con_observaciones: [ESTADO.RECHAZADO_PLAN_MEJORAMIENTO],
   aprobados: [ESTADO.APROBADO_PLAN_MEJORAMIENTO, ESTADO.FIN_PLAN_MEJORAMIENTO],
@@ -729,7 +734,12 @@ export class FormulacionPlanesService {
         dependencia_nombre: this.unirTexto(auditoria.dependencia_nombre),
         plan_mejoramiento_id: planId,
         estado_plan_id: estadoId,
-        estado_plan_nombre: estados.get(estadoId) ?? 'Sin Plan de Mejoramiento',
+        estado_plan_nombre:
+          estados.get(estadoId) ??
+          // #979: provisional mientras el estado no exista en Parámetros
+          (estadoId === ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO
+            ? 'En firma de dependencias'
+            : 'Sin Plan de Mejoramiento'),
         total_hallazgos: hallazgosPorAuditoria.get(auditoriaId) ?? 0,
         total_observaciones: planId ? (rechazosPorPlan.get(planId) ?? 0) : 0,
       };

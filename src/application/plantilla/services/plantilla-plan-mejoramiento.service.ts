@@ -94,7 +94,9 @@ export class PlantillaPlanMejoramientoService {
           gestor_proceso: this.unirNombres(
             dependencias.map((d) => d.dependencia_nombre),
           ),
-          fecha: this.formatearFecha(auditoria.fecha_inicio, 'DD/MM/YY'),
+          // #979: «Fecha» es el inicio del plan (antes, el de la auditoría), y se agrega el fin del plan
+          fecha: this.formatearFecha(plan?.fecha_apertura, 'DD/MM/YY'),
+          fecha_fin: this.formatearFecha(plan?.fecha_fin, 'DD/MM/YY'),
           fuentes,
           hallazgos: filasAcciones,
         },

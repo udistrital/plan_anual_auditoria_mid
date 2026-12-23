@@ -181,15 +181,13 @@ describe('AccionMejoraService: fecha límite de ejecución (#959)', () => {
       ).resolves.toBeDefined();
     });
 
-    it('sin fecha_fin reenvía los campos editables y no consulta el plan', async () => {
+    it('sin fecha_fin reenvía los campos editables y no exige la fecha de inicio del plan', async () => {
+      // El plan se lee para saber si es externo (#955), pero su fecha de inicio no condiciona la edición
+      plan.fecha_apertura = undefined;
       await service.actualizar(ID_ACCION, { causa: 'Nueva causa' });
       expect(crud.put).toHaveBeenCalledWith('accion-mejora', ID_ACCION, {
         causa: 'Nueva causa',
       });
-      expect(crud.traerDataCrud).not.toHaveBeenCalledWith(
-        'plan-mejoramiento',
-        expect.anything(),
-      );
     });
 
     it('responde 502 si el CRUD falla', async () => {

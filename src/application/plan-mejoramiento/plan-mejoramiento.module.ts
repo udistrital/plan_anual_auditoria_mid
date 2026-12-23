@@ -3,10 +3,13 @@ import { PlanMejoramientoController } from './plan-mejoramiento.controller';
 import { PlanMejoramientoService } from './plan-mejoramiento.service';
 import { ServicesModule } from 'src/shared/services/services.module';
 import { DominiosModule } from 'src/shared/utils/dominios/dominios.module';
+import { PlantillaModule } from '../plantilla/plantilla.module';
+import { FirmaPlanService } from './firma-plan.service';
 
 @Module({
-  imports: [ServicesModule, DominiosModule],
+  // PlantillaModule genera el PDF del plan que firman las dependencias (#979)
+  imports: [ServicesModule, DominiosModule, PlantillaModule],
   controllers: [PlanMejoramientoController],
-  providers: [PlanMejoramientoService],
+  providers: [PlanMejoramientoService, FirmaPlanService],
 })
 export class PlanMejoramientoModule {}
