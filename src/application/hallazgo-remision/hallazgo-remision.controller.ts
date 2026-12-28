@@ -20,6 +20,7 @@ import { HallazgoRemisionService } from './hallazgo-remision.service';
 import { RemisionHallazgoService } from './remision-hallazgo.service';
 import { RemitirHallazgoDto } from './dto/remitir-hallazgo.dto';
 import { FormulacionRemitidaDto } from './dto/formulacion-remitida.dto';
+import { RespuestaRemisionDto } from './dto/respuesta-remision.dto';
 
 @ApiTags('Hallazgo Remisión')
 @Controller('hallazgo-remision')
@@ -113,6 +114,53 @@ export class HallazgoRemisionController {
     return this.remisionHallazgoService.actualizarFormulacion(hallazgoId, body);
   }
 
+  @Put('respuesta/:hallazgo_id')
+  @ApiOperation({
+    summary:
+      'La dependencia destino acepta (aceptada=true) o rechaza (false, con motivo) la remisión pendiente del hallazgo. Al rechazar, el hallazgo vuelve a quien lo remitió.',
+  })
+  @ApiParam({
+    name: 'hallazgo_id',
+    required: true,
+    description: 'Id (ObjectId) del hallazgo remitido.',
+  })
+  @ApiBody({ type: RespuestaRemisionDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      "Data: { hallazgo_id, remision_id, estado: 'aceptada'|'rechazada', dependencia_responsable_id, dependencia_origen_id, notificar: boolean }. notificar es true solo al rechazar: el MF envía NOT-020 a dependencia_origen_id.",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Id, aceptada, usuario o rol inválidos, o rechazo sin motivo (o motivo de más de 1000 caracteres).',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'El rol no es jefe o asistente de dependencia, o la persona no pertenece a la dependencia destino.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'El hallazgo no existe o está inactivo.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description:
+      'El hallazgo no está remitido, la remisión ya fue respondida o el plan no está en formulación.',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_GATEWAY,
+    description:
+      'El CRUD no registró la respuesta o no devolvió el hallazgo (la remisión sigue pendiente).',
+  })
+  async responder(
+    @Param('hallazgo_id') hallazgoId: string,
+    @Body() body: RespuestaRemisionDto,
+  ) {
+    return this.remisionHallazgoService.responder(hallazgoId, body);
+  }
+
   // Antes de @Get(':id'): si no, Nest tomaría «formulacion» como id
   @Get('formulacion')
   @ApiOperation({
@@ -127,7 +175,7 @@ export class HallazgoRemisionController {
   @ApiResponse({
     status: HttpStatus.OK,
     description:
-      'Data: [{ hallazgo_id, no_hallazgo, dependencia_responsable_id, dependencia_origen_id, acciones, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por }]; [] si no hay remitidos.',
+      "Data: [{ hallazgo_id, no_hallazgo, dependencia_responsable_id, dependencia_origen_id, estado_remision, acciones, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por }]; estado_remision: 'pendiente'|'aceptada'|'rechazada' de la remisión vigente (una pendiente nunca cuenta como terminada); [] si no hay remitidos.",
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,

@@ -102,6 +102,45 @@ describe('RemisionHallazgoService.remitir', () => {
     );
   });
 
+  it.each([
+    ['pendiente', { estado: 'pendiente' }],
+    ['sin estado (anterior a la aceptación)', {}],
+  ])(
+    're-remisión con la remisión vigente %s: 409 sin escribir',
+    async (_caso, estado) => {
+      const { service, crud } = await crearEscenario({
+        hallazgo: crearHallazgo({ dependencia_responsable_id: [DEP_DESTINO] }),
+        dependenciasPersona: [DEP_DESTINO],
+        remisiones: [
+          {
+            hallazgo_id: HALLAZGO_ID,
+            dependencia_origen_id: DEP_AUDITADA,
+            ...estado,
+          },
+        ],
+      });
+
+      await expect(
+        service.remitir(cuerpo({ dependencia_destino_id: [DEP_AUDITADA_2] })),
+      ).rejects.toThrow(
+        new ConflictException(
+          'Acepte o rechace la remisión antes de volver a remitir el hallazgo',
+        ),
+      );
+      expect(crud.post).not.toHaveBeenCalled();
+      expect(crud.put).not.toHaveBeenCalled();
+    },
+  );
+
+  it('primera remisión: no consulta el histórico', async () => {
+    const { service, crud } = await crearEscenario();
+
+    await service.remitir(cuerpo());
+
+    const endpoints = crud.traerDataCrud.mock.calls.map((c) => c[0]);
+    expect(endpoints).not.toContain('hallazgo-remision');
+  });
+
   it('se permite remitir con el plan rechazado', async () => {
     const { service } = await crearEscenario({
       plan: crearPlan({

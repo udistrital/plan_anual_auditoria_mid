@@ -139,15 +139,23 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
     expect(r.Data.notificar).toBe(true);
   });
 
-  it('cadena A → D → E: la última destino marca y se avisa a la auditoría, sin leer el histórico', async () => {
+  it('cadena A → D → E: la última destino marca y se avisa a la auditoría; del histórico solo lee la remisión vigente', async () => {
     const DEP_E = 33;
     const { service, crud } = await remitido(
       { dependencia_responsable_id: [DEP_E] },
       {
         dependenciasPersona: [DEP_E],
         remisiones: [
-          { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_DESTINO },
-          { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_AUDITADA },
+          {
+            hallazgo_id: HALLAZGO_ID,
+            dependencia_origen_id: DEP_DESTINO,
+            estado: 'aceptada',
+          },
+          {
+            hallazgo_id: HALLAZGO_ID,
+            dependencia_origen_id: DEP_AUDITADA,
+            estado: 'aceptada',
+          },
         ],
       },
     );
@@ -158,8 +166,11 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
       formulacion_terminada: true,
       notificar: true,
     });
-    const endpoints = crud.traerDataCrud.mock.calls.map((c) => c[0]);
-    expect(endpoints).not.toContain('hallazgo-remision');
+    const lecturas = crud.traerDataCrud.mock.calls.filter(
+      (c) => c[0] === 'hallazgo-remision',
+    );
+    expect(lecturas).toHaveLength(1);
+    expect(lecturas[0][2]).toMatchObject({ limit: 1 });
   });
 
   it('el hallazgo volvió a una dependencia de la auditoría (D → A): marca sin notificar', async () => {
@@ -175,6 +186,30 @@ describe('RemisionHallazgoService.actualizarFormulacion', () => {
       formulacion_terminada: true,
       notificar: false,
     });
+  });
+
+  it('marcar con la remisión sin aceptar (409) no escribe', async () => {
+    const { service, crud } = await remitido(
+      {},
+      {
+        remisiones: [
+          {
+            hallazgo_id: HALLAZGO_ID,
+            dependencia_origen_id: DEP_AUDITADA,
+            estado: 'pendiente',
+          },
+        ],
+      },
+    );
+
+    await expect(
+      service.actualizarFormulacion(HALLAZGO_ID, cuerpo()),
+    ).rejects.toThrow(
+      new ConflictException(
+        'Acepte la remisión antes de marcar la formulación',
+      ),
+    );
+    expect(crud.put).not.toHaveBeenCalled();
   });
 
   it('marcar sin acciones (409)', async () => {
@@ -309,8 +344,16 @@ describe('RemisionHallazgoService.getFormulacion', () => {
       ],
       remisiones: [
         { hallazgo_id: H2, dependencia_origen_id: DEP_AUDITADA },
-        { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_AUDITADA_2 },
-        { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_AUDITADA },
+        {
+          hallazgo_id: HALLAZGO_ID,
+          dependencia_origen_id: DEP_AUDITADA_2,
+          estado: 'aceptada',
+        },
+        {
+          hallazgo_id: HALLAZGO_ID,
+          dependencia_origen_id: DEP_AUDITADA,
+          estado: 'aceptada',
+        },
       ],
     });
 
@@ -323,6 +366,7 @@ describe('RemisionHallazgoService.getFormulacion', () => {
         no_hallazgo: '2.1',
         dependencia_responsable_id: [DEP_DESTINO],
         dependencia_origen_id: DEP_AUDITADA_2,
+        estado_remision: 'aceptada',
         acciones: 2,
         formulacion_terminada: true,
         fecha_formulacion_terminada: MARCADO,
@@ -333,6 +377,8 @@ describe('RemisionHallazgoService.getFormulacion', () => {
         no_hallazgo: '2.2',
         dependencia_responsable_id: [DEP_AUDITADA_2],
         dependencia_origen_id: DEP_AUDITADA,
+        // Sin estado (anterior a la aceptación): cuenta como pendiente
+        estado_remision: 'pendiente',
         acciones: 1,
         formulacion_terminada: false,
         fecha_formulacion_terminada: null,
@@ -380,6 +426,34 @@ describe('RemisionHallazgoService.getFormulacion', () => {
     const r = await service.getFormulacion(PLAN_ID);
 
     expect(r.Data[0].formulacion_terminada).toBe(esperado);
+  });
+
+  it('una remisión pendiente nunca cuenta como terminada', async () => {
+    const { service } = await crearEscenario({
+      hallazgosPlan: [
+        {
+          _id: HALLAZGO_ID,
+          dependencia_responsable_id: [DEP_DESTINO],
+          fecha_formulacion_terminada: MARCADO,
+          formulacion_terminada_por: 77001,
+        },
+      ],
+      remisiones: [
+        {
+          hallazgo_id: HALLAZGO_ID,
+          dependencia_origen_id: DEP_AUDITADA,
+          estado: 'pendiente',
+        },
+      ],
+    });
+
+    const r = await service.getFormulacion(PLAN_ID);
+
+    expect(r.Data[0]).toMatchObject({
+      estado_remision: 'pendiente',
+      formulacion_terminada: false,
+      fecha_formulacion_terminada: null,
+    });
   });
 
   it('consulta el último RECHAZADO del plan, del más reciente al más antiguo', async () => {

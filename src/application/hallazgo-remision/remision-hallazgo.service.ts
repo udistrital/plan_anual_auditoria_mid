@@ -13,6 +13,7 @@ import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { RemitirHallazgoDto } from './dto/remitir-hallazgo.dto';
 import { FormulacionRemitidaDto } from './dto/formulacion-remitida.dto';
+import { RespuestaRemisionDto } from './dto/respuesta-remision.dto';
 
 const { CARGO, ETIQUETAS_ROL, PLAN_MEJORAMIENTO_ESTADO } = environment;
 
@@ -70,12 +71,15 @@ export class RemisionHallazgoService {
     const contexto = await this.contexto(hallazgoId);
     this.validarPlanEditable(contexto.plan);
 
-    const [dependenciasPersona, tieneAcciones] = await Promise.all([
+    const [dependenciasPersona, tieneAcciones, vigente] = await Promise.all([
       this.tercerosHelper.getDependenciasByPersona(
         usuario.usuarioId,
         usuario.cargoId,
       ),
       this.tieneAcciones(hallazgoId, String(contexto.plan._id)),
+      contexto.remitido
+        ? this.ultimaRemision(hallazgoId)
+        : Promise.resolve(null),
     ]);
 
     const origen = this.dependenciaDeLaPersona(
@@ -85,6 +89,11 @@ export class RemisionHallazgoService {
     if (origen === null) {
       throw new ForbiddenException(
         'Solo una dependencia responsable del hallazgo puede remitirlo',
+      );
+    }
+    if (vigente && this.estaPendiente(vigente)) {
+      throw new ConflictException(
+        'Acepte o rechace la remisión antes de volver a remitir el hallazgo',
       );
     }
     if (contexto.responsables.includes(destino)) {
@@ -171,14 +180,16 @@ export class RemisionHallazgoService {
     this.validarPlanEditable(contexto.plan);
     const planId = String(contexto.plan._id);
 
-    const [dependenciasPersona, rechazo, tieneAcciones] = await Promise.all([
-      this.tercerosHelper.getDependenciasByPersona(
-        usuario.usuarioId,
-        usuario.cargoId,
-      ),
-      this.ultimoRechazo(planId),
-      terminada ? this.tieneAcciones(id, planId) : Promise.resolve(false),
-    ]);
+    const [dependenciasPersona, rechazo, tieneAcciones, vigente] =
+      await Promise.all([
+        this.tercerosHelper.getDependenciasByPersona(
+          usuario.usuarioId,
+          usuario.cargoId,
+        ),
+        this.ultimoRechazo(planId),
+        terminada ? this.tieneAcciones(id, planId) : Promise.resolve(false),
+        terminada ? this.ultimaRemision(id) : Promise.resolve(null),
+      ]);
 
     if (
       this.dependenciaDeLaPersona(
@@ -188,6 +199,12 @@ export class RemisionHallazgoService {
     ) {
       throw new ForbiddenException(
         'Solo la dependencia responsable del hallazgo remitido puede marcar o reabrir su formulación',
+      );
+    }
+
+    if (terminada && vigente && this.estaPendiente(vigente)) {
+      throw new ConflictException(
+        'Acepte la remisión antes de marcar la formulación',
       );
     }
 
@@ -230,6 +247,135 @@ export class RemisionHallazgoService {
       { ...hallazgo, ...cambios },
       terminada && !this.esDeLaAuditoria(contexto),
     );
+  }
+
+  /**
+   * La dependencia destino acepta o rechaza la última remisión del hallazgo (#987, decisiones 22–24).
+   * Aceptar solo cambia el estado de la remisión. Rechazar exige motivo y devuelve el hallazgo a
+   * quien lo remitió: a la auditoría (responsables vacíos) si el origen es una de sus dependencias,
+   * o al origen si no (cadena A → D → E rechazada por E vuelve a D).
+   */
+  async responder(hallazgoId: any, dto: RespuestaRemisionDto) {
+    const id = this.validarObjectId(hallazgoId, 'hallazgo_id');
+    if (typeof dto?.aceptada !== 'boolean') {
+      throw new BadRequestException('aceptada debe ser true o false');
+    }
+    const aceptada = dto.aceptada;
+    const observacion = aceptada
+      ? this.validarObservacionOpcional(dto?.observacion)
+      : this.validarObservacion(dto?.observacion, 'El motivo del rechazo');
+    const usuario = this.validarUsuario(dto?.usuario_id, dto?.usuario_rol);
+
+    const contexto = await this.contexto(id);
+    if (!contexto.remitido) {
+      throw new ConflictException('El hallazgo no está remitido');
+    }
+    this.validarPlanEditable(contexto.plan);
+
+    const [dependenciasPersona, remision] = await Promise.all([
+      this.tercerosHelper.getDependenciasByPersona(
+        usuario.usuarioId,
+        usuario.cargoId,
+      ),
+      this.ultimaRemision(id),
+    ]);
+    if (!remision || !this.estaPendiente(remision)) {
+      throw new ConflictException(
+        'La remisión de este hallazgo ya fue respondida',
+      );
+    }
+    if (
+      this.dependenciaDeLaPersona(
+        dependenciasPersona,
+        contexto.responsables,
+      ) === null
+    ) {
+      throw new ForbiddenException(
+        'Solo la dependencia a la que se remitió el hallazgo puede aceptar o rechazar la remisión',
+      );
+    }
+
+    const remisionId = String(remision._id);
+    const origen = Number(remision.dependencia_origen_id);
+
+    // 1. Respuesta en la remisión (fácil de revertir a «pendiente»)
+    try {
+      await this.auditoriaCrudService.put('hallazgo-remision', remisionId, {
+        estado: aceptada ? 'aceptada' : 'rechazada',
+        respuesta_observacion: observacion,
+        respondida_por: usuario.usuarioId,
+        respondida_por_rol: usuario.rol,
+        fecha_respuesta: new Date(),
+      });
+    } catch (error) {
+      this.logger.error(
+        `No se registró la respuesta de la remisión ${remisionId}: ${error?.message}`,
+      );
+      throw new HttpException(
+        'No se pudo registrar la respuesta de la remisión en el servicio CRUD',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    // 2. Al rechazar, el hallazgo vuelve a quien lo remitió
+    let responsables = contexto.responsables;
+    if (!aceptada) {
+      responsables = contexto.dependenciasAuditoria.includes(origen)
+        ? []
+        : [origen];
+      try {
+        await this.auditoriaCrudService.put('hallazgo', id, {
+          dependencia_responsable_id: responsables,
+          fecha_formulacion_terminada: null,
+          formulacion_terminada_por: null,
+          formulacion_terminada_por_rol: null,
+        });
+      } catch (error) {
+        await this.reabrirRemision(remisionId, id);
+        this.logger.error(
+          `No se devolvió el hallazgo ${id} al rechazar la remisión: ${error?.message}`,
+        );
+        throw new HttpException(
+          'No se rechazó la remisión: falló la actualización del hallazgo; la remisión sigue pendiente',
+          HttpStatus.BAD_GATEWAY,
+        );
+      }
+    }
+
+    return {
+      Success: true,
+      Status: HttpStatus.OK,
+      Message: 'Actualizacion Exitosa',
+      Data: {
+        hallazgo_id: id,
+        remision_id: remisionId,
+        estado: aceptada ? 'aceptada' : 'rechazada',
+        dependencia_responsable_id: responsables,
+        dependencia_origen_id: origen,
+        // NOT-020 a la dependencia que remitió, solo al rechazar (#987, decisión 24)
+        notificar: !aceptada,
+      },
+    };
+  }
+
+  /** Última remisión activa del hallazgo (la vigente), o null. */
+  async ultimaRemision(hallazgoId: string): Promise<any | null> {
+    const respuesta = await this.auditoriaCrudService.traerDataCrud(
+      'hallazgo-remision',
+      null,
+      {
+        query: `hallazgo_id:${hallazgoId},activo:true`,
+        sortby: 'fecha_creacion',
+        order: 'desc',
+        limit: 1,
+      },
+    );
+    return Array.isArray(respuesta?.Data) ? (respuesta.Data[0] ?? null) : null;
+  }
+
+  /** Sin estado o «pendiente»: la dependencia destino aún no responde (#987, decisión 26). */
+  estaPendiente(remision: any): boolean {
+    return !remision?.estado || remision.estado === 'pendiente';
   }
 
   /**
@@ -282,7 +428,7 @@ export class RemisionHallazgoService {
       }),
       this.auditoriaCrudService.traerDataCrud('hallazgo-remision', null, {
         query: `hallazgo_id__in:${ids},activo:true`,
-        fields: 'hallazgo_id,dependencia_origen_id,fecha_creacion',
+        fields: 'hallazgo_id,dependencia_origen_id,estado,fecha_creacion',
         sortby: 'fecha_creacion',
         order: 'desc',
         limit: 0,
@@ -295,25 +441,32 @@ export class RemisionHallazgoService {
       acciones.set(hallazgoId, (acciones.get(hallazgoId) ?? 0) + 1);
     }
     // Ordenadas de la más reciente a la más antigua: la primera por hallazgo es la vigente
-    const origenes = new Map<string, number>();
+    const vigentes = new Map<string, { origen: number; estado: string }>();
     for (const remision of respuestaRemisiones?.Data ?? []) {
       const hallazgoId = this.idDeRef(remision.hallazgo_id);
-      if (!origenes.has(hallazgoId)) {
-        origenes.set(hallazgoId, Number(remision.dependencia_origen_id));
+      if (!vigentes.has(hallazgoId)) {
+        vigentes.set(hallazgoId, {
+          origen: Number(remision.dependencia_origen_id),
+          estado: this.estaPendiente(remision) ? 'pendiente' : remision.estado,
+        });
       }
     }
 
     return this.respuestaLista(
       remitidos.map((h: any) => {
         const hallazgoId = String(h._id);
-        const terminada = this.terminadaEfectiva(h, rechazo);
+        const vigente = vigentes.get(hallazgoId);
+        // Una remisión sin responder nunca cuenta como formulación terminada (decisión 26)
+        const terminada =
+          vigente?.estado !== 'pendiente' && this.terminadaEfectiva(h, rechazo);
         return {
           hallazgo_id: hallazgoId,
           no_hallazgo: h.no_hallazgo ?? null,
           dependencia_responsable_id: this.numeros(
             h.dependencia_responsable_id,
           ),
-          dependencia_origen_id: origenes.get(hallazgoId) ?? null,
+          dependencia_origen_id: vigente?.origen ?? null,
+          estado_remision: vigente?.estado ?? null,
           acciones: acciones.get(hallazgoId) ?? 0,
           formulacion_terminada: terminada,
           fecha_formulacion_terminada: terminada
@@ -532,17 +685,24 @@ export class RemisionHallazgoService {
     return destino;
   }
 
-  private validarObservacion(valor: any): string {
+  private validarObservacion(valor: any, nombre = 'La observación'): string {
     const observacion = typeof valor === 'string' ? valor.trim() : '';
     if (!observacion) {
-      throw new BadRequestException('La observación es obligatoria');
+      throw new BadRequestException(`${nombre} es obligatoria`);
     }
     if (observacion.length > LONGITUD_MAXIMA_OBSERVACION) {
       throw new BadRequestException(
-        `La observación no puede superar ${LONGITUD_MAXIMA_OBSERVACION} caracteres`,
+        `${nombre} no puede superar ${LONGITUD_MAXIMA_OBSERVACION} caracteres`,
       );
     }
     return observacion;
+  }
+
+  private validarObservacionOpcional(valor: any): string | null {
+    if (valor == null || (typeof valor === 'string' && !valor.trim())) {
+      return null;
+    }
+    return this.validarObservacion(valor);
   }
 
   private async registrarRemision(cuerpo: Record<string, any>) {
@@ -579,6 +739,24 @@ export class RemisionHallazgoService {
       // Queda una remisión activa sin hallazgo actualizado: se registra para corregirla a mano
       this.logger.error(
         `No se pudo anular la remisión ${remisionId} del hallazgo ${hallazgoId}: ${error?.message}`,
+      );
+    }
+  }
+
+  /** Compensación: la remisión vuelve a pendiente si el hallazgo no se pudo devolver al rechazar. */
+  private async reabrirRemision(remisionId: string, hallazgoId: string) {
+    try {
+      await this.auditoriaCrudService.put('hallazgo-remision', remisionId, {
+        estado: 'pendiente',
+        respuesta_observacion: null,
+        respondida_por: null,
+        respondida_por_rol: null,
+        fecha_respuesta: null,
+      });
+    } catch (error) {
+      // Queda rechazada sin devolver el hallazgo: se registra para corregirla a mano
+      this.logger.error(
+        `No se pudo volver a pendiente la remisión ${remisionId} del hallazgo ${hallazgoId}: ${error?.message}`,
       );
     }
   }

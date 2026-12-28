@@ -1481,6 +1481,56 @@
         ]
       }
     },
+    "/hallazgo-remision/respuesta/{hallazgo_id}": {
+      "put": {
+        "operationId": "HallazgoRemisionController_responder",
+        "parameters": [
+          {
+            "name": "hallazgo_id",
+            "required": true,
+            "in": "path",
+            "description": "Id (ObjectId) del hallazgo remitido.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespuestaRemisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data: { hallazgo_id, remision_id, estado: 'aceptada'|'rechazada', dependencia_responsable_id, dependencia_origen_id, notificar: boolean }. notificar es true solo al rechazar: el MF envía NOT-020 a dependencia_origen_id."
+          },
+          "400": {
+            "description": "Id, aceptada, usuario o rol inválidos, o rechazo sin motivo (o motivo de más de 1000 caracteres)."
+          },
+          "403": {
+            "description": "El rol no es jefe o asistente de dependencia, o la persona no pertenece a la dependencia destino."
+          },
+          "404": {
+            "description": "El hallazgo no existe o está inactivo."
+          },
+          "409": {
+            "description": "El hallazgo no está remitido, la remisión ya fue respondida o el plan no está en formulación."
+          },
+          "502": {
+            "description": "El CRUD no registró la respuesta o no devolvió el hallazgo (la remisión sigue pendiente)."
+          }
+        },
+        "summary": "La dependencia destino acepta (aceptada=true) o rechaza (false, con motivo) la remisión pendiente del hallazgo. Al rechazar, el hallazgo vuelve a quien lo remitió.",
+        "tags": [
+          "Hallazgo Remisión"
+        ]
+      }
+    },
     "/hallazgo-remision/formulacion": {
       "get": {
         "operationId": "HallazgoRemisionController_getFormulacion",
@@ -1497,7 +1547,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Data: [{ hallazgo_id, no_hallazgo, dependencia_responsable_id, dependencia_origen_id, acciones, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por }]; [] si no hay remitidos."
+            "description": "Data: [{ hallazgo_id, no_hallazgo, dependencia_responsable_id, dependencia_origen_id, estado_remision, acciones, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por }]; estado_remision: 'pendiente'|'aceptada'|'rechazada' de la remisión vigente (una pendiente nunca cuenta como terminada); [] si no hay remitidos."
           },
           "400": {
             "description": "Falta plan_mejoramiento_id o no es un id válido."
@@ -3300,6 +3350,36 @@
         },
         "required": [
           "terminada",
+          "usuario_id",
+          "usuario_rol"
+        ]
+      },
+      "RespuestaRemisionDto": {
+        "type": "object",
+        "properties": {
+          "aceptada": {
+            "type": "boolean",
+            "description": "true acepta la remisión pendiente del hallazgo; false la rechaza y el hallazgo vuelve a quien lo remitió",
+            "example": true
+          },
+          "observacion": {
+            "type": "string",
+            "description": "Motivo del rechazo (obligatorio si aceptada=false) u observación al aceptar (opcional). Máximo 1000 caracteres",
+            "example": "El hallazgo no corresponde a los procesos de la dependencia"
+          },
+          "usuario_id": {
+            "type": "number",
+            "description": "Id del tercero que responde",
+            "example": 93543
+          },
+          "usuario_rol": {
+            "type": "string",
+            "description": "Código del rol (JEFE_DEPENDENCIA o ASISTENTE_DEPENDENCIA de la dependencia destino)",
+            "example": "ASISTENTE_DEPENDENCIA"
+          }
+        },
+        "required": [
+          "aceptada",
           "usuario_id",
           "usuario_rol"
         ]

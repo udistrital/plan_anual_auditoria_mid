@@ -41,6 +41,19 @@ export function crearHallazgo(cambios: Record<string, any> = {}) {
   };
 }
 
+/** Remisión vigente del hallazgo (pendiente por defecto). */
+export function crearRemision(cambios: Record<string, any> = {}) {
+  return {
+    _id: REMISION_ID,
+    hallazgo_id: HALLAZGO_ID,
+    dependencia_origen_id: DEP_AUDITADA,
+    dependencia_destino_id: [DEP_DESTINO],
+    estado: 'pendiente',
+    activo: true,
+    ...cambios,
+  };
+}
+
 export function crearPlan(cambios: Record<string, any> = {}) {
   return {
     _id: PLAN_ID,
@@ -76,11 +89,13 @@ export interface OpcionesEscenario {
   postFalla?: boolean;
   /** El PUT del hallazgo falla */
   putFalla?: boolean;
+  /** Solo el PUT de `hallazgo` falla (el de `hallazgo-remision` responde) */
+  putHallazgoFalla?: boolean;
   /** La compensación (DELETE lógico) también falla */
   deleteFalla?: boolean;
   /** Fecha del último estado RECHAZADO del plan (null o ausente: nunca se rechazó) */
   rechazo?: string | null;
-  /** Remisiones activas, de la más reciente a la más antigua */
+  /** Remisiones activas, de la más reciente a la más antigua (por defecto, una aceptada) */
   remisiones?: any[];
   /** Hallazgos de la auditoría del plan (consulta por auditoria_id del GET de formulación) */
   hallazgosPlan?: any[];
@@ -109,7 +124,11 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
       if (endpoint === 'hallazgo-remision')
         return respuestaCrud(
           opciones.remisiones ?? [
-            { hallazgo_id: HALLAZGO_ID, dependencia_origen_id: DEP_AUDITADA },
+            {
+              hallazgo_id: HALLAZGO_ID,
+              dependencia_origen_id: DEP_AUDITADA,
+              estado: 'aceptada',
+            },
           ],
         );
       if (endpoint === 'auditoria') return respuestaCrud([auditoria]);
@@ -123,8 +142,10 @@ export async function crearEscenario(opciones: OpcionesEscenario = {}) {
       if (opciones.postFalla) throw new Error('CRUD caído');
       return respuestaCrud({ _id: REMISION_ID, ...data });
     }),
-    put: jest.fn(async (_endpoint: string, id: string, data: any) => {
+    put: jest.fn(async (endpoint: string, id: string, data: any) => {
       if (opciones.putFalla) throw new Error('CRUD caído');
+      if (opciones.putHallazgoFalla && endpoint === 'hallazgo')
+        throw new Error('CRUD caído');
       return respuestaCrud({ ...hallazgo, _id: id, ...data });
     }),
     delete: jest.fn(async (_endpoint: string, id: string) => {

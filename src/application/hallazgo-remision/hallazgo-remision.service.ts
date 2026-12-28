@@ -80,7 +80,9 @@ export class HallazgoRemisionService {
         'dependencia_origen_id' in firstElement ||
         'dependencia_destino_id' in firstElement;
       const necesitaUsuario =
-        'usuario_id' in firstElement || 'usuario_rol' in firstElement;
+        'usuario_id' in firstElement ||
+        'usuario_rol' in firstElement ||
+        'respondida_por' in firstElement;
 
       const dependencias = necesitaDependencias
         ? await this.cargarDependencias()
@@ -134,27 +136,37 @@ export class HallazgoRemisionService {
     if (element.dependencia_destino_id !== undefined) {
       this.reemplazarCampoDependenciaDestino(element, dependencias);
     }
+    // Respuesta de la dependencia destino (#987, decisión 23): id → { id, nombre }
+    if (element.respondida_por != null) {
+      element.respondida_por = await this.usuarioConNombre(
+        element.respondida_por,
+      );
+    }
+    if (
+      element.respondida_por_rol &&
+      ETIQUETAS_ROL[element.respondida_por_rol]
+    ) {
+      element.respondida_por_rol = ETIQUETAS_ROL[element.respondida_por_rol];
+    }
   }
 
   private async reemplazarCampoUsuario(element: any) {
+    element.usuario = await this.usuarioConNombre(element.usuario_id);
+    delete element.usuario_id;
+  }
+
+  private async usuarioConNombre(usuarioId: any) {
     try {
-      const usuario = await this.tercerosService.getTerceroById(
-        element.usuario_id,
-      );
-      element.usuario = {
+      const usuario = await this.tercerosService.getTerceroById(usuarioId);
+      return {
         id: usuario.Id,
         nombre: nombreTercero(usuario).replace(/(^|\s)\p{L}/gu, (letra) =>
           letra.toUpperCase(),
         ),
       };
-      delete element.usuario_id;
     } catch (error) {
-      console.warn(
-        `Error al reemplazar usuario para ID: ${element.usuario_id}`,
-        error,
-      );
-      element.usuario = { id: element.usuario_id, nombre: null };
-      delete element.usuario_id;
+      console.warn(`Error al reemplazar usuario para ID: ${usuarioId}`, error);
+      return { id: usuarioId, nombre: null };
     }
   }
 
