@@ -1421,6 +1421,575 @@
         ]
       }
     },
+    "/plan-mejoramiento/firmas/{plan_mejoramiento_id}": {
+      "get": {
+        "operationId": "PlanMejoramientoController_resumenFirma",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Dependencias que confirman y firman, sus checks y firmas, el turno vigente y lo que falta para generar el documento.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      },
+      "put": {
+        "operationId": "PlanMejoramientoController_guardarFirma",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Guarda el PDF firmado si se conserva el turno y el documento no cambió. Con la última firma el plan pasa al auditor.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/confirmaciones/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_confirmar",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dependencia_id": {
+                    "type": "number"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "El usuario no pertenece a la dependencia."
+          },
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "La dependencia confirma sus acciones (jefe, asistente o ejecutor). Con el último check se genera el documento.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/confirmaciones-retiro/{plan_mejoramiento_id}": {
+      "put": {
+        "operationId": "PlanMejoramientoController_retirarConfirmacion",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dependencia_id": {
+                    "type": "number"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "La dependencia quita su check mientras el plan está en formulación.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/ediciones/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_prepararEdicion",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accion_mejora_id": {
+                    "type": "string"
+                  },
+                  "dependencia_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Antes de eliminar una acción o cambiar sus responsables: comprueba que el plan se pueda editar y quita el check de las dependencias afectadas.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/fechas-fin/{plan_mejoramiento_id}": {
+      "put": {
+        "operationId": "PlanMejoramientoController_actualizarFechaFin",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fecha_fin": {
+                    "type": "string"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Fecha fuera de rango o anterior a alguna acción."
+          },
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Fecha fin del plan: cualquier día hasta 12 meses después del inicio, y no antes de ninguna acción.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/documentos/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_generarDocumento",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dependencia_id": {
+                    "type": "number"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Falta la fecha fin, el auditor o hay acciones fuera de rango."
+          },
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Genera el PDF del plan con todos los checks y lo pasa a firma de dependencias (reintento manual).",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/envios/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_enviarAlAuditor",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dependencia_id": {
+                    "type": "number"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Hallazgos sin acciones, acciones no conformes, sin auditor o sin fecha fin."
+          },
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Auditorías externas: con todas las dependencias confirmadas, envía el plan al auditor (reintento manual).",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/turnos-firma/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_tomarTurnoFirma",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dependencia_id": {
+                    "type": "number"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "fecha_generacion": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "No es el jefe de una dependencia firmante."
+          },
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Entrega el turno de firma al jefe de una dependencia firmante, con el PDF vigente y la etapa de firma.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/turnos-firma-liberacion/{plan_mejoramiento_id}": {
+      "put": {
+        "operationId": "PlanMejoramientoController_liberarTurno",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Libera el turno de firma (cancelación o fallo de la firma).",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/reaperturas/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_reabrir",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dependencia_id": {
+                    "type": "number"
+                  },
+                  "observacion": {
+                    "type": "string"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "El jefe de una dependencia firmante reabre el plan con una observación. Solo su dependencia repite el check.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/devoluciones-accion/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_devolverPorAccion",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accion_mejora_id": {
+                    "type": "string"
+                  },
+                  "observacion": {
+                    "type": "string"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "Auditorías externas: una acción no conforme devuelve el plan y quita el check de las dependencias de su hallazgo.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/devoluciones/{plan_mejoramiento_id}": {
+      "post": {
+        "operationId": "PlanMejoramientoController_devolver",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "observacion": {
+                    "type": "string"
+                  },
+                  "usuario_id": {
+                    "type": "number"
+                  },
+                  "usuario_rol": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "La condición no se cumplió (estado, turno ocupado o documento cambiado); `detalle.motivo` dice cuál."
+          }
+        },
+        "summary": "El auditor devuelve el plan: se quitan todos los checks y el PDF firmado deja de estar vigente.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
     "/plan-mejoramiento": {
       "get": {
         "operationId": "PlanMejoramientoController_getAll",
