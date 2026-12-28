@@ -94,9 +94,7 @@ export const developmentConfig = {
     APROBADO_PLAN_MEJORAMIENTO: 7084,
     RECHAZADO_PLAN_MEJORAMIENTO: 7085,
     FIN_PLAN_MEJORAMIENTO: 7086,
-    // #979 PROVISIONAL: «En firma de dependencias» aún no existe en Parámetros. Se propone en la máquina de
-    // estados; cuando se cree, reemplazar -1 por su Id (también en el MF).
-    FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO: -1,
+    FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO: 8553,
   },
 
   /** PDF del plan de mejoramiento (#979): tipo en documento (Parámetros) y en el gestor documental */
