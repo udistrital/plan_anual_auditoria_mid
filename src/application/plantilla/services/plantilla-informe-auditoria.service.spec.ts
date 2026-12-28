@@ -55,10 +55,10 @@ describe('PlantillaInformeAuditoriaService', () => {
       const tipoInterna = environment.TIPO_EVALUACION.AUDITORIA_INTERNA;
       expect(
         (servicio as any).generarTituloInforme(tipoInterna, 'X', true),
-      ).toBe('Auditoria Interna: X - Preliminar');
+      ).toBe('Auditoría Interna: X - Preliminar');
       expect(
         (servicio as any).generarTituloInforme(tipoInterna, 'X', false),
-      ).toBe('Auditoria Interna: X - Final');
+      ).toBe('Auditoría Interna: X - Final');
     });
   });
 
@@ -106,14 +106,39 @@ describe('PlantillaInformeAuditoriaService', () => {
       expect(tema.subtemas[1].descripcion).toBe('<p>Texto</p>');
     });
 
-    it('numera los subtemas como {tema}.{subtema} sin contar los inactivos', async () => {
+    it('omite los subtemas inactivos y numera los demás como {tema}.{subtema}', async () => {
       const temas = [
         { _id: 't1', subtema: [{ _id: 's1' }, { _id: 's2', activo: false }, { _id: 's3' }] },
         { _id: 't2', subtema: [{ _id: 's4' }] },
       ];
       const [t1, t2] = await (servicio as any).reestructurarTemas(temas, []);
-      expect(t1.subtemas.map((s: any) => s.numero)).toEqual(['2.1', '', '2.2']);
+      expect(t1.subtemas.map((s: any) => s.numero)).toEqual(['2.1', '2.2']);
       expect(t2.subtemas[0].numero).toBe('3.1');
+    });
+
+    it('numera los hallazgos en tres niveles, consecutivos dentro del tema', async () => {
+      const temas = [
+        { _id: 't1', subtema: [{ _id: 's1' }, { _id: 's2', activo: false }, { _id: 's3' }] },
+        { _id: 't2', subtema: [{ _id: 's4' }] },
+      ];
+      const hallazgos = [
+        { _id: 'h1', subtema_id: 's1' },
+        { _id: 'h2', subtema_id: 's1' },
+        { _id: 'hx', subtema_id: 's2' },
+        { _id: 'h3', subtema_id: 's3' },
+        { _id: 'h4', subtema_id: 's4' },
+      ];
+      const resultado = await (servicio as any).reestructurarTemas(temas, hallazgos);
+      expect(resultado.map((t: any) => t.numero)).toEqual(['2.1', '2.2']);
+      const numeros = resultado.flatMap((t: any) =>
+        t.subtemas.flatMap((s: any) => s.hallazgos.map((h: any) => [h._id, h.numero])),
+      );
+      expect(numeros).toEqual([
+        ['h1', '2.1.1'],
+        ['h2', '2.1.2'],
+        ['h3', '2.1.3'],
+        ['h4', '2.2.1'],
+      ]);
     });
   });
 
