@@ -1682,6 +1682,1411 @@ paths:
         ejecutor_plan).
       tags:
         - Ejecutor por Dependencia
+  /tablero-plan-mejoramiento/general/resumen:
+    get:
+      operationId: TableroPlanMejoramientoController_resumenGeneral
+      parameters:
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Tarjetas, estado de planes y acciones, y semáforo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/general/seguimiento:
+    get:
+      operationId: TableroPlanMejoramientoController_seguimientoGeneral
+      parameters:
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Avance, vencimientos por mes, flujo de evidencias y calificaciones.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/general/acciones:
+    get:
+      operationId: TableroPlanMejoramientoController_accionesGeneral
+      parameters:
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: semaforo
+          required: false
+          in: query
+          description: 'Separados por coma: VENCIDA, POR_VENCER, AL_DIA, SIN_FECHA.'
+          schema: {}
+        - name: grupo
+          required: false
+          in: query
+          description: >-
+            Uno de: PENDIENTE_HABILITAR, CARGUE_ABIERTO, EN_REVISION,
+            CALIFICADAS.
+          schema: {}
+        - name: dependencia-lider-id
+          required: false
+          in: query
+          description: '0: acciones sin dependencia líder.'
+          schema: {}
+        - name: plan-id
+          required: false
+          in: query
+          description: Acciones de un solo plan.
+          schema: {}
+        - name: mes
+          required: false
+          in: query
+          description: Mes de la fecha fin (AAAA-MM) o SIN_FECHA.
+          schema: {}
+        - name: rango-calificacion
+          required: false
+          in: query
+          description: 'Uno de: MENOR_60, ENTRE_60_79, EFICAZ.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Acciones de un segmento del tablero, por vencimiento.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/general/planes:
+    get:
+      operationId: TableroPlanMejoramientoController_planesGeneral
+      parameters:
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: fuera-de-plazo
+          required: false
+          in: query
+          description: 'true: solo los que tienen el plazo vencido.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Planes, primero los de plazo más próximo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/general/detalle-plan/{plan_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_detalleGeneral
+      parameters:
+        - name: plan_id
+          required: true
+          in: path
+          description: ID del plan de mejoramiento.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+        '403':
+          description: Plan fuera del alcance.
+        '404':
+          description: El plan no existe.
+      summary: Detalle de un plan con sus acciones y su trazabilidad.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditor/resumen/{persona_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_resumenAuditor
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Tarjetas, estado de planes y acciones, y semáforo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditor/seguimiento/{persona_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_seguimientoAuditor
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Avance, vencimientos por mes, flujo de evidencias y calificaciones.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditor/acciones/{persona_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_accionesAuditor
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: semaforo
+          required: false
+          in: query
+          description: 'Separados por coma: VENCIDA, POR_VENCER, AL_DIA, SIN_FECHA.'
+          schema: {}
+        - name: grupo
+          required: false
+          in: query
+          description: >-
+            Uno de: PENDIENTE_HABILITAR, CARGUE_ABIERTO, EN_REVISION,
+            CALIFICADAS.
+          schema: {}
+        - name: dependencia-lider-id
+          required: false
+          in: query
+          description: '0: acciones sin dependencia líder.'
+          schema: {}
+        - name: plan-id
+          required: false
+          in: query
+          description: Acciones de un solo plan.
+          schema: {}
+        - name: mes
+          required: false
+          in: query
+          description: Mes de la fecha fin (AAAA-MM) o SIN_FECHA.
+          schema: {}
+        - name: rango-calificacion
+          required: false
+          in: query
+          description: 'Uno de: MENOR_60, ENTRE_60_79, EFICAZ.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Acciones de un segmento del tablero, por vencimiento.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditor/planes/{persona_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_planesAuditor
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: fuera-de-plazo
+          required: false
+          in: query
+          description: 'true: solo los que tienen el plazo vencido.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Planes, primero los de plazo más próximo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditor/detalle-plan/{persona_id}/{plan_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_detalleAuditor
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: plan_id
+          required: true
+          in: path
+          description: ID del plan de mejoramiento.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+        '403':
+          description: Plan fuera del alcance.
+        '404':
+          description: El plan no existe.
+      summary: Detalle de un plan con sus acciones y su trazabilidad.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditado/resumen/{persona_id}/{cargo_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_resumenAuditado
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: cargo_id
+          required: true
+          in: path
+          description: ID del cargo (312 o 320).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Tarjetas, estado de planes y acciones, y semáforo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditado/seguimiento/{persona_id}/{cargo_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_seguimientoAuditado
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: cargo_id
+          required: true
+          in: path
+          description: ID del cargo (312 o 320).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Avance, vencimientos por mes, flujo de evidencias y calificaciones.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditado/acciones/{persona_id}/{cargo_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_accionesAuditado
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: cargo_id
+          required: true
+          in: path
+          description: ID del cargo (312 o 320).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: semaforo
+          required: false
+          in: query
+          description: 'Separados por coma: VENCIDA, POR_VENCER, AL_DIA, SIN_FECHA.'
+          schema: {}
+        - name: grupo
+          required: false
+          in: query
+          description: >-
+            Uno de: PENDIENTE_HABILITAR, CARGUE_ABIERTO, EN_REVISION,
+            CALIFICADAS.
+          schema: {}
+        - name: dependencia-lider-id
+          required: false
+          in: query
+          description: '0: acciones sin dependencia líder.'
+          schema: {}
+        - name: plan-id
+          required: false
+          in: query
+          description: Acciones de un solo plan.
+          schema: {}
+        - name: mes
+          required: false
+          in: query
+          description: Mes de la fecha fin (AAAA-MM) o SIN_FECHA.
+          schema: {}
+        - name: rango-calificacion
+          required: false
+          in: query
+          description: 'Uno de: MENOR_60, ENTRE_60_79, EFICAZ.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Acciones de un segmento del tablero, por vencimiento.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditado/planes/{persona_id}/{cargo_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_planesAuditado
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: cargo_id
+          required: true
+          in: path
+          description: ID del cargo (312 o 320).
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: fuera-de-plazo
+          required: false
+          in: query
+          description: 'true: solo los que tienen el plazo vencido.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Planes, primero los de plazo más próximo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/auditado/detalle-plan/{persona_id}/{cargo_id}/{plan_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_detalleAuditado
+      parameters:
+        - name: persona_id
+          required: true
+          in: path
+          description: ID de la persona (tercero).
+          schema:
+            type: number
+        - name: cargo_id
+          required: true
+          in: path
+          description: ID del cargo (312 o 320).
+          schema:
+            type: number
+        - name: plan_id
+          required: true
+          in: path
+          description: ID del plan de mejoramiento.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+        '403':
+          description: Plan fuera del alcance.
+        '404':
+          description: El plan no existe.
+      summary: Detalle de un plan con sus acciones y su trazabilidad.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/ejecutor/resumen/{usuario_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_resumenEjecutor
+      parameters:
+        - name: usuario_id
+          required: true
+          in: path
+          description: ID del tercero ejecutor.
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Tarjetas, estado de planes y acciones, y semáforo.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/ejecutor/seguimiento/{usuario_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_seguimientoEjecutor
+      parameters:
+        - name: usuario_id
+          required: true
+          in: path
+          description: ID del tercero ejecutor.
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Avance, vencimientos por mes, flujo de evidencias y calificaciones.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/ejecutor/acciones/{usuario_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_accionesEjecutor
+      parameters:
+        - name: usuario_id
+          required: true
+          in: path
+          description: ID del tercero ejecutor.
+          schema:
+            type: number
+        - name: vigencia-id
+          required: true
+          in: query
+          description: Vigencia del plan.
+          schema: {}
+        - name: fuente-id
+          required: false
+          in: query
+          description: Fuentes del plan, separadas por coma.
+          schema: {}
+        - name: tipo-evaluacion-id
+          required: false
+          in: query
+          description: Tipos de evaluación, separados por coma.
+          schema: {}
+        - name: dependencia-id
+          required: false
+          in: query
+          description: >-
+            Dependencias responsables, separadas por coma. Se ignora en el rol
+            auditado.
+          schema: {}
+        - name: incluir-apoyo
+          required: false
+          in: query
+          description: 'true: incluye las dependencias de apoyo.'
+          schema: {}
+        - name: estado-plan
+          required: false
+          in: query
+          description: >-
+            Separados por coma: SIN_FORMULAR, EN_FORMULACION, EN_REVISION,
+            CON_OBSERVACIONES, APROBADO, FINALIZADO.
+          schema: {}
+        - name: estado-accion
+          required: false
+          in: query
+          description: 'Separados por coma: PENDIENTE, EN_EJECUCION, CUMPLIDA, VENCIDA.'
+          schema: {}
+        - name: auditor-id
+          required: false
+          in: query
+          description: Auditor del plan. Se ignora en el rol auditor.
+          schema: {}
+        - name: vence-desde
+          required: false
+          in: query
+          description: Fecha fin de la acción desde (AAAA-MM-DD).
+          schema: {}
+        - name: vence-hasta
+          required: false
+          in: query
+          description: Fecha fin de la acción hasta (AAAA-MM-DD).
+          schema: {}
+        - name: semaforo
+          required: false
+          in: query
+          description: 'Separados por coma: VENCIDA, POR_VENCER, AL_DIA, SIN_FECHA.'
+          schema: {}
+        - name: grupo
+          required: false
+          in: query
+          description: >-
+            Uno de: PENDIENTE_HABILITAR, CARGUE_ABIERTO, EN_REVISION,
+            CALIFICADAS.
+          schema: {}
+        - name: dependencia-lider-id
+          required: false
+          in: query
+          description: '0: acciones sin dependencia líder.'
+          schema: {}
+        - name: plan-id
+          required: false
+          in: query
+          description: Acciones de un solo plan.
+          schema: {}
+        - name: mes
+          required: false
+          in: query
+          description: Mes de la fecha fin (AAAA-MM) o SIN_FECHA.
+          schema: {}
+        - name: rango-calificacion
+          required: false
+          in: query
+          description: 'Uno de: MENOR_60, ENTRE_60_79, EFICAZ.'
+          schema: {}
+        - name: limit
+          required: false
+          in: query
+          description: De 1 a 100; por defecto 10.
+          schema: {}
+        - name: offset
+          required: false
+          in: query
+          description: Registros que se omiten; por defecto 0.
+          schema: {}
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+      summary: Acciones de un segmento del tablero, por vencimiento.
+      tags:
+        - Tablero Plan de Mejoramiento
+  /tablero-plan-mejoramiento/ejecutor/detalle-plan/{usuario_id}/{plan_id}:
+    get:
+      operationId: TableroPlanMejoramientoController_detalleEjecutor
+      parameters:
+        - name: usuario_id
+          required: true
+          in: path
+          description: ID del tercero ejecutor.
+          schema:
+            type: number
+        - name: plan_id
+          required: true
+          in: path
+          description: ID del plan de mejoramiento.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consulta exitosa.
+        '400':
+          description: Parámetros inválidos.
+        '403':
+          description: Plan fuera del alcance.
+        '404':
+          description: El plan no existe.
+      summary: Detalle de un plan con sus acciones y su trazabilidad.
+      tags:
+        - Tablero Plan de Mejoramiento
   /plan-mejoramiento/formulacion/auditado/resumen/{persona_id}/{cargo_id}:
     get:
       operationId: FormulacionPlanesController_getResumen

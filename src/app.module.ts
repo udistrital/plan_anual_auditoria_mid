@@ -14,6 +14,7 @@ import { ResponsableAccionModule } from './application/responsable-accion/respon
 import { AccionMejoraModule } from './application/accion-mejora/accion-mejora.module';
 import { AccionMejoraEstadoModule } from './application/accion-mejora-estado/accion-mejora-estado.module';
 import { GestionAccionesModule } from './application/gestion-acciones/gestion-acciones.module';
+import { TableroPlanMejoramientoModule } from './application/tablero-plan-mejoramiento/tablero-plan-mejoramiento.module';
 import { FormulacionPlanesModule } from './application/formulacion-planes/formulacion-planes.module';
 import { ComentarioAccionModule } from './application/comentario-accion/comentario-accion.module';
 import { AuditoriaExternaModule } from './application/auditoria-externa/auditoria-externa.module';
@@ -68,6 +69,7 @@ import { ServicesModule } from './shared/services/services.module';
     AccionMejoraModule,
     AccionMejoraEstadoModule,
     GestionAccionesModule,
+    TableroPlanMejoramientoModule,
     FormulacionPlanesModule,
     ComentarioAccionModule,
     AuditoriaExternaModule,

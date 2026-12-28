@@ -44,6 +44,19 @@ export const defaultConfig = {
     // Escrituras simultáneas hacia el CRUD al cambiar en_revision de las acciones
     CONCURRENCIA_ESCRITURAS: 5,
   },
+  // Tablero de Control del Plan de Mejoramiento (#985): iguales en todos los ambientes
+  TABLERO_PLAN_MEJORAMIENTO: {
+    // Días hábiles para formular el plan y para ajustarlo cuando el auditor lo devuelve
+    DIAS_FORMULACION_PLAN: 5,
+    // Días hábiles del auditor para revisar un plan radicado
+    DIAS_REVISION_PLAN_AUDITOR: 5,
+    LIMITE_POR_DEFECTO: 10,
+    LIMITE_MAXIMO: 100,
+    // Las tres consultas de una misma carga del tablero comparten los datos del CRUD
+    CACHE_DATOS_MS: 60_000,
+    // Nombres de auditores, dependencias y parámetros: cambian poco
+    CACHE_NOMBRES_MS: 600_000,
+  },
   // Registro de auditorías externas (#953): valores iguales en todos los ambientes
   AUDITORIA_EXTERNA: {
     // Roles (códigos) que pueden registrar una auditoría externa
