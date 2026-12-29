@@ -401,12 +401,18 @@ export class RemisionHallazgoService {
       );
     }
 
+    // Los planes de auditorías externas no tienen auditoría interna: sus hallazgos no se remiten
+    const auditoriaId = this.idDeRef(plan.auditoria_id);
+    if (!auditoriaId) {
+      return this.respuestaLista([]);
+    }
+
     // Los hallazgos rechazados en el preinforme no llegan al plan
     const respuestaHallazgos = await this.auditoriaCrudService.traerDataCrud(
       'hallazgo',
       null,
       {
-        query: `auditoria_id:${this.idDeRef(plan.auditoria_id)},activo:true,rechazado__not:true`,
+        query: `auditoria_id:${auditoriaId},activo:true,rechazado__not:true`,
         fields:
           '_id,no_hallazgo,dependencia_responsable_id,fecha_formulacion_terminada,formulacion_terminada_por',
         limit: 0,
