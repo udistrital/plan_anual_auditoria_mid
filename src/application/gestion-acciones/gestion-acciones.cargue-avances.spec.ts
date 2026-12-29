@@ -10,6 +10,8 @@ import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
 import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dependencia.service';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
+import { GestionExternaService } from './gestion-externa.service';
 import { environment } from 'src/config/configuration';
 
 const cuerpo = (extra: Record<string, any> = {}) => ({
@@ -78,6 +80,9 @@ describe('GestionAccionesService.cambiarCargueAvances (#980)', () => {
         { provide: TercerosHelperService, useValue: terceros },
         { provide: DominiosService, useValue: {} },
         { provide: EjecutorDependenciaService, useValue: {} },
+        // #955: ninguna auditoría de estos datos es externa
+        { provide: TipoEvaluacionExternaService, useValue: { getId: jest.fn().mockResolvedValue(9999) } },
+        { provide: GestionExternaService, useValue: {} },
       ],
     }).compile();
     service = module.get(GestionAccionesService);

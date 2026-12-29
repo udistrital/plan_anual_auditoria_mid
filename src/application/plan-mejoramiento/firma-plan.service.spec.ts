@@ -181,6 +181,8 @@ describe('FirmaPlanService (#979)', () => {
       oikos as any,
       nuxeo as any,
       plantilla as any,
+      // #987: sin hallazgos remitidos pendientes
+      { getFormulacion: jest.fn().mockResolvedValue({ Data: [] }) } as any,
     );
     simulado.respuestas.set('plan-mejoramiento/bloqueos/', {
       Data: { token: 'tk-1', fecha_expiracion: '2026-12-17T15:05:00.000Z' },

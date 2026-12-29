@@ -486,6 +486,18 @@ describe('RemisionHallazgoService.getFormulacion', () => {
     expect(endpoints).not.toContain('hallazgo-remision');
   });
 
+  it('plan de auditoría externa (sin auditoria_id) responde [] sin consultar hallazgos', async () => {
+    const { service, crud } = await crearEscenario({
+      plan: crearPlan({ auditoria_id: null, auditoria_externa_id: '6a25babec5406015a57e5599' }),
+    });
+
+    const r = await service.getFormulacion(PLAN_ID);
+
+    expect(r.Data).toEqual([]);
+    const endpoints = crud.traerDataCrud.mock.calls.map((c) => c[0]);
+    expect(endpoints).not.toContain('hallazgo');
+  });
+
   it.each([undefined, '', 'abc'])(
     'plan_mejoramiento_id %p inválido (400)',
     async (planId) => {

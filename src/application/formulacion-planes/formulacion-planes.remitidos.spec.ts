@@ -6,6 +6,8 @@ import { EjecutorDependenciaService } from '../ejecutor-dependencia/ejecutor-dep
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
+import { TipoEvaluacionExternaService } from 'src/shared/services/tipo-evaluacion-externa.service';
+import { FormulacionExternaService } from './formulacion-externa.service';
 import { environment } from 'src/config/configuration';
 
 const ESTADO = environment.PLAN_MEJORAMIENTO_ESTADO;
@@ -107,6 +109,9 @@ async function crearEscenario(
         provide: DominiosService,
         useValue: { getParametros: () => of({ parametros: [] }) },
       },
+      // #955: ninguna auditoría de estos datos es externa
+      { provide: TipoEvaluacionExternaService, useValue: { getId: jest.fn().mockResolvedValue(9999) } },
+      { provide: FormulacionExternaService, useValue: {} },
     ],
   }).compile();
 

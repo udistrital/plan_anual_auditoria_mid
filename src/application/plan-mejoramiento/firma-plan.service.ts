@@ -13,6 +13,7 @@ import { NuxeoService } from 'src/shared/services/nuxeo.service';
 import { OikosService } from 'src/shared/services/oikos.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
 import { PlantillaPlanMejoramientoService } from '../plantilla/services/plantilla-plan-mejoramiento.service';
+import { RemisionHallazgoService } from '../hallazgo-remision/remision-hallazgo.service';
 import {
   ESTADOS_EDITABLES_PLAN,
   asegurarPlanEditable,
@@ -119,6 +120,7 @@ export class FirmaPlanService {
     private readonly oikos: OikosService,
     private readonly nuxeo: NuxeoService,
     private readonly plantilla: PlantillaPlanMejoramientoService,
+    private readonly remision: RemisionHallazgoService,
   ) {}
 
   // ─── Consulta ────────────────────────────────────────────────────────────────
@@ -1054,6 +1056,9 @@ export class FirmaPlanService {
     );
     if (!auditores.length) motivos.push('Asigne al menos un auditor al plan.');
 
+    const remitidos = await this.motivoRemitidos(plan._id);
+    if (remitidos) motivos.push(remitidos);
+
     if (incluirChecks) {
       const confirmadas = new Set(
         (plan.confirmaciones ?? []).map((c) => c.dependencia_id),
@@ -1067,6 +1072,24 @@ export class FirmaPlanService {
       }
     }
     return motivos;
+  }
+
+  /**
+   * #987: mientras un hallazgo remitido no tenga la formulación terminada (o su remisión siga sin responder) el plan
+   * no se genera ni se envía al auditor. Usa el mismo estado que muestra el MF (`GET hallazgo-remision/formulacion`).
+   */
+  private async motivoRemitidos(planId: string): Promise<string | null> {
+    const respuesta: any = await this.remision.getFormulacion(String(planId));
+    const pendientes = (respuesta?.Data ?? []).filter(
+      (r: any) => !r.formulacion_terminada,
+    );
+    if (!pendientes.length) return null;
+    const lista = pendientes
+      .slice(0, 10)
+      .map((r: any) => r.no_hallazgo ?? r.hallazgo_id)
+      .join(', ');
+    const resto = pendientes.length > 10 ? ` y ${pendientes.length - 10} más` : '';
+    return `Hay ${pendientes.length} hallazgo(s) remitido(s) sin formulación terminada (${lista}${resto}).`;
   }
 
   /**
