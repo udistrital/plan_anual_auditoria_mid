@@ -1368,6 +1368,44 @@
       }
     },
     "/hallazgo-remision": {
+      "post": {
+        "operationId": "HallazgoRemisionController_remitir",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemitirHallazgoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Remisión registrada; Data: { remision, hallazgo: { _id, dependencia_responsable_id } }."
+          },
+          "400": {
+            "description": "Body inválido (hallazgo, destino, observación, usuario o rol) o la dependencia destino ya es responsable."
+          },
+          "403": {
+            "description": "El rol no remite (solo jefe o asistente de dependencia) o la persona no pertenece a una dependencia responsable."
+          },
+          "404": {
+            "description": "El hallazgo no existe o está inactivo."
+          },
+          "409": {
+            "description": "El hallazgo tiene acciones de mejora o el plan no está en formulación."
+          },
+          "502": {
+            "description": "El CRUD no registró la remisión o no actualizó el hallazgo (la remisión se anula)."
+          }
+        },
+        "summary": "Remite un hallazgo a otra dependencia: registra el histórico y deja a la dependencia destino como responsable de formularlo.",
+        "tags": [
+          "Hallazgo Remisión"
+        ]
+      },
       "get": {
         "operationId": "HallazgoRemisionController_getAll",
         "parameters": [
@@ -1388,6 +1426,137 @@
           }
         },
         "summary": "Obtiene todas las remisiones de hallazgos.",
+        "tags": [
+          "Hallazgo Remisión"
+        ]
+      }
+    },
+    "/hallazgo-remision/formulacion/{hallazgo_id}": {
+      "put": {
+        "operationId": "HallazgoRemisionController_actualizarFormulacion",
+        "parameters": [
+          {
+            "name": "hallazgo_id",
+            "required": true,
+            "in": "path",
+            "description": "Id (ObjectId) del hallazgo remitido.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormulacionRemitidaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data: { hallazgo_id, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por, notificar: boolean }. notificar es true solo cuando se marca y la dependencia responsable no es de la auditoría: el MF envía NOT-019 a las dependencias de la auditoría."
+          },
+          "400": {
+            "description": "Id, terminada, usuario o rol inválidos."
+          },
+          "403": {
+            "description": "El rol no es jefe o asistente de dependencia, o la persona no pertenece a la dependencia responsable."
+          },
+          "404": {
+            "description": "El hallazgo no existe o está inactivo."
+          },
+          "409": {
+            "description": "El hallazgo no está remitido, el plan no está en formulación o no tiene acciones al marcar."
+          },
+          "502": {
+            "description": "El CRUD no actualizó el hallazgo."
+          }
+        },
+        "summary": "Marca como terminada (terminada=true) o reabre (false) la formulación de un hallazgo remitido. Idempotente.",
+        "tags": [
+          "Hallazgo Remisión"
+        ]
+      }
+    },
+    "/hallazgo-remision/respuesta/{hallazgo_id}": {
+      "put": {
+        "operationId": "HallazgoRemisionController_responder",
+        "parameters": [
+          {
+            "name": "hallazgo_id",
+            "required": true,
+            "in": "path",
+            "description": "Id (ObjectId) del hallazgo remitido.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespuestaRemisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data: { hallazgo_id, remision_id, estado: 'aceptada'|'rechazada', dependencia_responsable_id, dependencia_origen_id, notificar: boolean }. notificar es true solo al rechazar: el MF envía NOT-020 a dependencia_origen_id."
+          },
+          "400": {
+            "description": "Id, aceptada, usuario o rol inválidos, o rechazo sin motivo (o motivo de más de 1000 caracteres)."
+          },
+          "403": {
+            "description": "El rol no es jefe o asistente de dependencia, o la persona no pertenece a la dependencia destino."
+          },
+          "404": {
+            "description": "El hallazgo no existe o está inactivo."
+          },
+          "409": {
+            "description": "El hallazgo no está remitido, la remisión ya fue respondida o el plan no está en formulación."
+          },
+          "502": {
+            "description": "El CRUD no registró la respuesta o no devolvió el hallazgo (la remisión sigue pendiente)."
+          }
+        },
+        "summary": "La dependencia destino acepta (aceptada=true) o rechaza (false, con motivo) la remisión pendiente del hallazgo. Al rechazar, el hallazgo vuelve a quien lo remitió.",
+        "tags": [
+          "Hallazgo Remisión"
+        ]
+      }
+    },
+    "/hallazgo-remision/formulacion": {
+      "get": {
+        "operationId": "HallazgoRemisionController_getFormulacion",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "query",
+            "description": "Id (ObjectId) del plan de mejoramiento. Obligatorio.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data: [{ hallazgo_id, no_hallazgo, dependencia_responsable_id, dependencia_origen_id, estado_remision, acciones, formulacion_terminada, fecha_formulacion_terminada, formulacion_terminada_por }]; estado_remision: 'pendiente'|'aceptada'|'rechazada' de la remisión vigente (una pendiente nunca cuenta como terminada); [] si no hay remitidos."
+          },
+          "400": {
+            "description": "Falta plan_mejoramiento_id o no es un id válido."
+          },
+          "404": {
+            "description": "El plan de mejoramiento no existe o está inactivo."
+          }
+        },
+        "summary": "Estado de formulación de los hallazgos remitidos de un plan (terminada solo si se marcó después del último rechazo).",
         "tags": [
           "Hallazgo Remisión"
         ]
@@ -1442,6 +1611,55 @@
           }
         },
         "summary": "Obtiene planes de mejoramiento con estado resuelto.",
+        "tags": [
+          "Plan Mejoramiento"
+        ]
+      }
+    },
+    "/plan-mejoramiento/alcance/auditado/{plan_mejoramiento_id}/{persona_id}/{cargo_id}": {
+      "get": {
+        "operationId": "PlanMejoramientoController_getAlcanceAuditado",
+        "parameters": [
+          {
+            "name": "plan_mejoramiento_id",
+            "required": true,
+            "in": "path",
+            "description": "ID del plan de mejoramiento.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "persona_id",
+            "required": true,
+            "in": "path",
+            "description": "Id del tercero.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cargo_id",
+            "required": true,
+            "in": "path",
+            "description": "Cargo de la vinculación (jefe o asistente de dependencia).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data: { dependencia_ids, dependencias_auditoria, es_dependencia_auditoria }."
+          },
+          "400": {
+            "description": "Id de plan, persona o cargo inválido."
+          },
+          "404": {
+            "description": "Plan de mejoramiento no encontrado."
+          }
+        },
+        "summary": "Alcance del auditado en un plan: sus dependencias, las auditadas y si alguna de las suyas es auditada (si no, ve solo los hallazgos remitidos).",
         "tags": [
           "Plan Mejoramiento"
         ]
@@ -2567,6 +2785,13 @@
             "schema": {}
           },
           {
+            "name": "solo_remitidos",
+            "required": false,
+            "in": "query",
+            "description": "true: solo las auditorías que la persona ve por hallazgos remitidos a sus dependencias (#987).",
+            "schema": {}
+          },
+          {
             "name": "estado_ids",
             "required": false,
             "in": "query",
@@ -3091,6 +3316,103 @@
         },
         "required": [
           "base64data"
+        ]
+      },
+      "RemitirHallazgoDto": {
+        "type": "object",
+        "properties": {
+          "hallazgo_id": {
+            "type": "string",
+            "description": "Id (ObjectId) del hallazgo que se remite",
+            "example": "6a25babec5406015a57e555d"
+          },
+          "dependencia_destino_id": {
+            "description": "Dependencia (Oikos) a la que se remite el hallazgo. Se envía como lista con una sola dependencia",
+            "example": [
+              22
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "observacion": {
+            "type": "string",
+            "description": "Motivo de la remisión (1 a 1000 caracteres)",
+            "example": "El proceso auditado está a cargo de la Oficina Asesora de Sistemas."
+          },
+          "usuario_id": {
+            "type": "number",
+            "description": "Id del tercero que remite",
+            "example": 93543
+          },
+          "usuario_rol": {
+            "type": "string",
+            "description": "Código del rol con que remite (JEFE_DEPENDENCIA o ASISTENTE_DEPENDENCIA)",
+            "example": "JEFE_DEPENDENCIA"
+          }
+        },
+        "required": [
+          "hallazgo_id",
+          "dependencia_destino_id",
+          "observacion",
+          "usuario_id",
+          "usuario_rol"
+        ]
+      },
+      "FormulacionRemitidaDto": {
+        "type": "object",
+        "properties": {
+          "terminada": {
+            "type": "boolean",
+            "description": "true marca la formulación del hallazgo remitido como terminada; false la reabre",
+            "example": true
+          },
+          "usuario_id": {
+            "type": "number",
+            "description": "Id del tercero que marca o reabre",
+            "example": 93543
+          },
+          "usuario_rol": {
+            "type": "string",
+            "description": "Código del rol (JEFE_DEPENDENCIA o ASISTENTE_DEPENDENCIA de la dependencia responsable)",
+            "example": "JEFE_DEPENDENCIA"
+          }
+        },
+        "required": [
+          "terminada",
+          "usuario_id",
+          "usuario_rol"
+        ]
+      },
+      "RespuestaRemisionDto": {
+        "type": "object",
+        "properties": {
+          "aceptada": {
+            "type": "boolean",
+            "description": "true acepta la remisión pendiente del hallazgo; false la rechaza y el hallazgo vuelve a quien lo remitió",
+            "example": true
+          },
+          "observacion": {
+            "type": "string",
+            "description": "Motivo del rechazo (obligatorio si aceptada=false) u observación al aceptar (opcional). Máximo 1000 caracteres",
+            "example": "El hallazgo no corresponde a los procesos de la dependencia"
+          },
+          "usuario_id": {
+            "type": "number",
+            "description": "Id del tercero que responde",
+            "example": 93543
+          },
+          "usuario_rol": {
+            "type": "string",
+            "description": "Código del rol (JEFE_DEPENDENCIA o ASISTENTE_DEPENDENCIA de la dependencia destino)",
+            "example": "ASISTENTE_DEPENDENCIA"
+          }
+        },
+        "required": [
+          "aceptada",
+          "usuario_id",
+          "usuario_rol"
         ]
       },
       "ActualizarFechaAperturaDto": {

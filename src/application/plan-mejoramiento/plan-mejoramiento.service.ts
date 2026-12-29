@@ -236,6 +236,82 @@ export class PlanMejoramientoService {
   }
 
   /**
+   * Alcance del auditado en un plan (#987): sus dependencias, las auditadas y si alguna
+   * de las suyas es auditada. Si no lo es, el MF entra en «modo remitido» (solo los
+   * hallazgos remitidos a sus dependencias).
+   */
+  async getAlcanceAuditado(planId: string, personaId: any, cargoId: any) {
+    if (typeof planId !== 'string' || !OBJECT_ID.test(planId)) {
+      throw new BadRequestException(
+        'plan_mejoramiento_id debe ser un id válido',
+      );
+    }
+    const persona = Number(personaId);
+    const cargo = Number(cargoId);
+    if (
+      !Number.isInteger(persona) ||
+      persona <= 0 ||
+      !Number.isInteger(cargo) ||
+      cargo <= 0
+    ) {
+      throw new BadRequestException(
+        'persona_id y cargo_id deben ser enteros positivos',
+      );
+    }
+
+    const [respuestaPlan, dependenciasPersona] = await Promise.all([
+      this.auditoriaCrudService.traerDataCrud('plan-mejoramiento', null, {
+        query: `_id:${planId},activo:true`,
+        fields: '_id,auditoria_id',
+        limit: 1,
+      }),
+      this.tercerosHelper.getDependenciasByPersona(persona, cargo),
+    ]);
+    const plan = Array.isArray(respuestaPlan?.Data)
+      ? respuestaPlan.Data[0]
+      : null;
+    if (!plan) {
+      throw new NotFoundException(
+        `No se encontró plan de mejoramiento con id ${planId}`,
+      );
+    }
+
+    const auditoriaId =
+      typeof plan.auditoria_id === 'object' && plan.auditoria_id
+        ? String(plan.auditoria_id._id)
+        : String(plan.auditoria_id);
+    const respuestaAuditoria = await this.auditoriaCrudService.traerDataCrud(
+      'auditoria',
+      null,
+      { query: `_id:${auditoriaId},activo:true`, populate: 'true', limit: 1 },
+    );
+    const auditoria = Array.isArray(respuestaAuditoria?.Data)
+      ? respuestaAuditoria.Data[0]
+      : null;
+    const dependenciasAuditoria = this.enteros(
+      auditoria?.auditoria_padre_id?.dependencia_id,
+    );
+    const dependenciaIds = this.enteros(dependenciasPersona);
+    const auditadas = new Set(dependenciasAuditoria);
+
+    return {
+      Success: true,
+      Status: HttpStatus.OK,
+      Message: 'Peticion Exitosa',
+      Data: {
+        dependencia_ids: dependenciaIds,
+        dependencias_auditoria: dependenciasAuditoria,
+        es_dependencia_auditoria: dependenciaIds.some((d) => auditadas.has(d)),
+      },
+    };
+  }
+
+  private enteros(valor: any): number[] {
+    const lista = Array.isArray(valor) ? valor : valor != null ? [valor] : [];
+    return lista.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  }
+
+  /**
    * Numera las acciones de un plan aprobado (o finalizado) antes de existir la numeración.
    * Si el plan ya está numerado no escribe nada; si lo está parcialmente se rechaza, así
    * nunca se reescribe un número ya asignado.

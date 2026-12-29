@@ -318,6 +318,28 @@ export class PlanMejoramientoController {
     }
   }
 
+  @Get('alcance/auditado/:plan_mejoramiento_id/:persona_id/:cargo_id')
+  @ApiOperation({
+    summary:
+      'Alcance del auditado en un plan: sus dependencias, las auditadas y si alguna de las suyas es auditada (si no, ve solo los hallazgos remitidos).',
+  })
+  @ApiParam({ name: 'plan_mejoramiento_id', required: true, description: 'ID del plan de mejoramiento.' })
+  @ApiParam({ name: 'persona_id', required: true, description: 'Id del tercero.' })
+  @ApiParam({ name: 'cargo_id', required: true, description: 'Cargo de la vinculación (jefe o asistente de dependencia).' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Data: { dependencia_ids, dependencias_auditoria, es_dependencia_auditoria }.',
+  })
+  @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Id de plan, persona o cargo inválido.' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Plan de mejoramiento no encontrado.' })
+  async getAlcanceAuditado(
+    @Param('plan_mejoramiento_id') planId: string,
+    @Param('persona_id') personaId: string,
+    @Param('cargo_id') cargoId: string,
+  ) {
+    return this.planMejoramientoService.getAlcanceAuditado(planId, personaId, cargoId);
+  }
+
   @Put(':id')
   @ApiOperation({
     summary:
