@@ -5,10 +5,11 @@ import { ServicesModule } from 'src/shared/services/services.module';
 import { DominiosModule } from 'src/shared/utils/dominios/dominios.module';
 import { PlantillaModule } from '../plantilla/plantilla.module';
 import { FirmaPlanService } from './firma-plan.service';
+import { HallazgoRemisionModule } from '../hallazgo-remision/hallazgo-remision.module';
 
 @Module({
   // PlantillaModule genera el PDF del plan que firman las dependencias (#979)
-  imports: [ServicesModule, DominiosModule, PlantillaModule],
+  imports: [ServicesModule, DominiosModule, PlantillaModule, HallazgoRemisionModule],
   controllers: [PlanMejoramientoController],
   providers: [PlanMejoramientoService, FirmaPlanService],
 })
