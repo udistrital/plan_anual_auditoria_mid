@@ -94,6 +94,13 @@ export const developmentConfig = {
     APROBADO_PLAN_MEJORAMIENTO: 7084,
     RECHAZADO_PLAN_MEJORAMIENTO: 7085,
     FIN_PLAN_MEJORAMIENTO: 7086,
+    FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO: 8553,
+  },
+
+  /** PDF del plan de mejoramiento (#979): tipo en documento (Parámetros) y en el gestor documental */
+  DOCUMENTO_PLAN_MEJORAMIENTO: {
+    TIPO_ID: 7169,
+    ID_TIPO_DOCUMENTO_GESTOR: 201,
   },
 
   ACCION_MEJORA_ESTADO: {

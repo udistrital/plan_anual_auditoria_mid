@@ -20,7 +20,12 @@ import {
   generarNumerosAccion,
 } from './numeracion-acciones.utils';
 import { ActualizarFechaAperturaDto } from './dto/actualizar-fecha-apertura.dto';
-import { motivoFechaFinFueraDeRango, ultimoDiaEjecucion } from './rango-ejecucion.utils';
+import {
+  motivoFechaFinFueraDeRango,
+  motivoFechaFinPlanFueraDeRango,
+  ultimoDiaEjecucion,
+} from './rango-ejecucion.utils';
+import { asegurarPlanEditable } from './crud-condicionado';
 
 const {
   TIPO_PARAMETRO,
@@ -32,11 +37,13 @@ const {
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
-/** Estados en los que la Jefa OCI aún puede mover la fecha de inicio (el plan no está aprobado). */
+/**
+ * Estados en los que la Jefa OCI aún puede mover la fecha de inicio. Desde que empieza la firma (#979) ya no:
+ * el PDF firmado quedaría con otra fecha. Tampoco en revisión, porque el auditor revisa el plan firmado.
+ */
 const ESTADOS_INICIO_MODIFICABLE = [
   PLAN_MEJORAMIENTO_ESTADO.SIN_PLAN_MEJORAMIENTO,
   PLAN_MEJORAMIENTO_ESTADO.CREANDO_PLAN_MEJORAMIENTO,
-  PLAN_MEJORAMIENTO_ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR,
   PLAN_MEJORAMIENTO_ESTADO.RECHAZADO_PLAN_MEJORAMIENTO,
 ];
 
@@ -114,7 +121,7 @@ export class PlanMejoramientoService {
     const plan = await this.obtenerPlan(planId);
     if (!ESTADOS_INICIO_MODIFICABLE.includes(plan.estado_id)) {
       throw new ConflictException(
-        'La fecha de inicio solo se puede modificar mientras el plan no esté aprobado',
+        'La fecha de inicio solo se puede modificar mientras el plan está en formulación o devuelto',
       );
     }
     if (!esDiaHabil(fechaApertura)) {
@@ -134,6 +141,18 @@ export class PlanMejoramientoService {
           `(hasta ${ultimoDiaEjecucion(fechaApertura)}). Ajústela antes de guardar: ${ids}`,
       );
     }
+
+    // #979: la fecha fin del plan debe seguir entre el nuevo inicio y 12 meses después
+    const motivoFinPlan = plan.fecha_fin
+      ? motivoFechaFinPlanFueraDeRango(fechaApertura, plan.fecha_fin)
+      : null;
+    if (motivoFinPlan) {
+      throw new BadRequestException(
+        `Con ese inicio la fecha fin del plan queda fuera del rango permitido: ${motivoFinPlan}. Ajústela antes de guardar.`,
+      );
+    }
+    // #979: no se cambia mientras alguien genera el documento (en firma ya lo impide el estado)
+    await asegurarPlanEditable(this.auditoriaCrudService, planId, []);
 
     const aperturaAnterior = plan.fecha_apertura;
     let respuesta: any;

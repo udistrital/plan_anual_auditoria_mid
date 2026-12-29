@@ -1,7 +1,23 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { map, catchError, Observable, of } from 'rxjs';
+import { map, catchError, Observable, of, lastValueFrom } from 'rxjs';
+
+/** Archivo que se sube al gestor documental (mismo formato que usa el MF) */
+export interface ArchivoGestor {
+  IdTipoDocumento: number;
+  nombre: string;
+  descripcion: string;
+  metadatos?: Record<string, any>;
+  /** Contenido en base64 */
+  file: string;
+}
+
+/** Referencia que devuelve el gestor documental: Id numérico y Enlace (UUID) */
+export interface ReferenciaGestor {
+  Id: number;
+  Enlace: string;
+}
 import { LoggerService } from './logger.service';
 
 @Injectable()
@@ -40,6 +56,32 @@ export class NuxeoService {
       this.logger.error(this.createError(endpoint, methodName, error));
       return of('');
     }
+  }
+
+  /**
+   * Sube un archivo al gestor documental (#979) y devuelve su referencia. A diferencia de la consulta,
+   * un fallo se propaga: quien sube necesita saber que el archivo no quedó guardado.
+   */
+  async subirDocumento(archivo: ArchivoGestor): Promise<ReferenciaGestor> {
+    const url = `${this.configService.get<string>('GESTOR_DOCUMENTAL_SERVICE')}/document/uploadAnyFormat`;
+    const respuesta = await lastValueFrom(
+      this.httpService.post(url, [
+        {
+          ...archivo,
+          // El gestor no acepta puntos en el nombre
+          nombre: (archivo.nombre ?? '').replace(/[.]/g, ''),
+          metadatos: archivo.metadatos ?? {},
+        },
+      ]),
+    );
+    const res = respuesta?.data?.res;
+    const referencia = Array.isArray(res) ? res[0] : res;
+    if (!referencia?.Id || !referencia?.Enlace) {
+      throw new Error(
+        'Respuesta inválida del gestor documental al subir el documento',
+      );
+    }
+    return { Id: referencia.Id, Enlace: referencia.Enlace };
   }
 
   /**

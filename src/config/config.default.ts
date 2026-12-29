@@ -44,6 +44,22 @@ export const defaultConfig = {
     // Escrituras simultáneas hacia el CRUD al cambiar en_revision de las acciones
     CONCURRENCIA_ESCRITURAS: 5,
   },
+  // Confirmación y firma del plan de mejoramiento (#979): iguales en todos los ambientes
+  PLAN_MEJORAMIENTO_FIRMA: {
+    // Duración máxima del turno para generar el documento o firmar; se libera apenas termina
+    DURACION_TURNO_SEGUNDOS: 300,
+    // Pueden marcar el check de su dependencia
+    ROLES_CONFIRMAN: [
+      'JEFE_DEPENDENCIA',
+      'ASISTENTE_DEPENDENCIA',
+      'EJECUTOR_AUDITADO',
+    ],
+    // Solo firma el jefe de cada dependencia
+    ROL_FIRMA: 'JEFE_DEPENDENCIA',
+    // El PDF se referencia a la auditoría, para que aparezca en «Documentos de la auditoría»
+    REFERENCIA_TIPO_DOCUMENTO: 'Auditoria',
+    LONGITUD_MAXIMA_OBSERVACION: 1000,
+  },
   // Registro de auditorías externas (#953): valores iguales en todos los ambientes
   AUDITORIA_EXTERNA: {
     // Roles (códigos) que pueden registrar una auditoría externa
