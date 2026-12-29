@@ -10,7 +10,7 @@ export const productionConfig = {
     PROGRAMA_TRABAJO: '69970162f2322bbb590c4cd9',
     SOLICITUD_INFORMACION: '6b1a81a7b7fab47d47d4a131',
     PLAN_ANUAL_AUDITORIA: '699624983a96467a89e4292f',
-    INFORME_AUDITORIA_INTERNA: '6afb81df875cd12f06c7ef6a',
+    INFORME_AUDITORIA_INTERNA: '6b32ef2787cb14347a459f05',
     INFORME_SEGUIMIENTO: '6afb934c79ce5d3f23fe3c0f',
     PLAN_MEJORAMIENTO: '6a21cbd573276beecaede2dc'
   },
@@ -91,6 +91,15 @@ export const productionConfig = {
     APROBADO_PLAN_MEJORAMIENTO: 5334,
     RECHAZADO_PLAN_MEJORAMIENTO: 5335,
     FIN_PLAN_MEJORAMIENTO: 5336,
+    // #979 PROVISIONAL: «En firma de dependencias» aún no existe en Parámetros. Se propone en la máquina de
+    // estados; cuando se cree, reemplazar -1 por su Id (también en el MF).
+    FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO: -1,
+  },
+
+  /** PDF del plan de mejoramiento (#979): tipo en documento (Parámetros) y en el gestor documental */
+  DOCUMENTO_PLAN_MEJORAMIENTO: {
+    TIPO_ID: 0, // TODO: crear los parámetros en producción (igual que en el MF)
+    ID_TIPO_DOCUMENTO_GESTOR: 0,
   },
 
   ACCION_MEJORA_ESTADO: {

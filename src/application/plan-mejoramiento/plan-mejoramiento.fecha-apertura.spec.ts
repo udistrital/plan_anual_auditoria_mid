@@ -19,6 +19,9 @@ const ID_PLAN = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 // martes 01/12/2026 00:00 en Bogotá
 const NUEVO_INICIO = '2026-12-01T05:00:00.000Z';
 
+/** Guarda del #979: comprueba que nadie esté generando el documento antes de escribir */
+const GUARDA = 'plan-mejoramiento/confirmaciones-retiro';
+
 const cuerpo = (extra: Record<string, any> = {}) => ({
   fecha_apertura: NUEVO_INICIO,
   usuario_id: 77,
@@ -171,7 +174,6 @@ describe('PlanMejoramientoService.actualizarFechaApertura (#959)', () => {
     it.each([
       ['sin plan', ESTADO.SIN_PLAN_MEJORAMIENTO],
       ['creando', ESTADO.CREANDO_PLAN_MEJORAMIENTO],
-      ['en revisión', ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR],
       ['rechazado', ESTADO.RECHAZADO_PLAN_MEJORAMIENTO],
     ])('permite el cambio con el plan %s', async (_nombre, estado) => {
       plan.estado_id = estado;
@@ -183,6 +185,9 @@ describe('PlanMejoramientoService.actualizarFechaApertura (#959)', () => {
     });
 
     it.each([
+      // #979: desde que empieza la firma el PDF quedaría con otra fecha
+      ['en firma de dependencias', ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO],
+      ['en revisión', ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR],
       ['aprobado', ESTADO.APROBADO_PLAN_MEJORAMIENTO],
       ['finalizado', ESTADO.FIN_PLAN_MEJORAMIENTO],
     ])('responde 409 con el plan %s', async (_nombre, estado) => {
@@ -220,14 +225,61 @@ describe('PlanMejoramientoService.actualizarFechaApertura (#959)', () => {
     });
   });
 
+  describe('fecha fin y turno del plan (#979)', () => {
+    it('rechaza sin escribir si la fecha fin del plan pasaría de 12 meses desde el nuevo inicio', async () => {
+      plan.fecha_fin = '2027-11-30T05:00:00.000Z';
+      // nuevo inicio 01/12/2026: el tope es 01/12/2027, pero el inicio anterior (25/11) lo admitía
+      await expect(
+        service.actualizarFechaApertura(
+          ID_PLAN,
+          cuerpo({ fecha_apertura: '2026-11-30T05:00:00.000Z' }),
+        ),
+      ).resolves.toMatchObject({ Status: HttpStatus.OK });
+
+      crud.put.mockClear();
+      plan.fecha_fin = '2026-11-30T05:00:00.000Z';
+      await expect(
+        service.actualizarFechaApertura(ID_PLAN, cuerpo()),
+      ).rejects.toThrow(/fecha fin del plan/);
+      expect(crud.put).not.toHaveBeenCalled();
+    });
+
+    it('comprueba el turno antes de escribir y no escribe si alguien genera el documento', async () => {
+      crud.put.mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            Message: 'Otra dependencia tiene el turno',
+            Data: { motivo: 'turno' },
+          },
+        },
+      });
+      await expect(
+        service.actualizarFechaApertura(ID_PLAN, cuerpo()),
+      ).rejects.toThrow(ConflictException);
+      expect(crud.put.mock.calls).toEqual([
+        [
+          GUARDA,
+          ID_PLAN,
+          { dependencia_ids: [], estados_permitidos: expect.any(Array) },
+        ],
+      ]);
+    });
+  });
+
   describe('escrituras', () => {
+    /** Escrituras del cambio, sin la guarda del turno */
+    const escrituras = () =>
+      crud.put.mock.calls.filter((llamada) => llamada[0] !== GUARDA);
+
     it('actualiza el plan y la fecha de inicio de cada acción, en ese orden', async () => {
       const respuesta = await service.actualizarFechaApertura(
         ID_PLAN,
         cuerpo(),
       );
 
-      expect(crud.put.mock.calls).toEqual([
+      expect(crud.put.mock.calls[0][0]).toBe(GUARDA);
+      expect(escrituras()).toEqual([
         ['plan-mejoramiento', ID_PLAN, { fecha_apertura: NUEVO_INICIO }],
         ['accion-mejora', 'a1', { fecha_inicio: NUEVO_INICIO }],
         ['accion-mejora', 'a2', { fecha_inicio: NUEVO_INICIO }],
@@ -238,21 +290,24 @@ describe('PlanMejoramientoService.actualizarFechaApertura (#959)', () => {
     it('repetir la misma petición no cambia el resultado', async () => {
       await service.actualizarFechaApertura(ID_PLAN, cuerpo());
       await service.actualizarFechaApertura(ID_PLAN, cuerpo());
-      expect(crud.put).toHaveBeenCalledTimes(6);
+      expect(escrituras()).toHaveLength(6);
     });
 
     it('si falla el plan no toca las acciones', async () => {
-      crud.put.mockRejectedValueOnce(new Error('CRUD caído'));
+      crud.put
+        .mockResolvedValueOnce({ Success: true }) // guarda
+        .mockRejectedValueOnce(new Error('CRUD caído'));
       await expect(
         service.actualizarFechaApertura(ID_PLAN, cuerpo()),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_GATEWAY,
       });
-      expect(crud.put).toHaveBeenCalledTimes(1);
+      expect(escrituras()).toHaveLength(1);
     });
 
     it('si falla una acción revierte el plan y las acciones ya cambiadas', async () => {
       crud.put
+        .mockResolvedValueOnce({ Success: true }) // guarda
         .mockResolvedValueOnce({ Success: true }) // plan
         .mockResolvedValueOnce({ Success: true }) // a1
         .mockRejectedValueOnce(new Error('CRUD caído')); // a2
@@ -261,7 +316,7 @@ describe('PlanMejoramientoService.actualizarFechaApertura (#959)', () => {
         service.actualizarFechaApertura(ID_PLAN, cuerpo()),
       ).rejects.toBeInstanceOf(HttpException);
 
-      expect(crud.put.mock.calls.slice(3)).toEqual([
+      expect(escrituras().slice(3)).toEqual([
         [
           'plan-mejoramiento',
           ID_PLAN,

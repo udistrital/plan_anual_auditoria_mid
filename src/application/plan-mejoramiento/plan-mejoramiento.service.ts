@@ -20,7 +20,12 @@ import {
   generarNumerosAccion,
 } from './numeracion-acciones.utils';
 import { ActualizarFechaAperturaDto } from './dto/actualizar-fecha-apertura.dto';
-import { motivoFechaFinFueraDeRango, ultimoDiaEjecucion } from './rango-ejecucion.utils';
+import {
+  motivoFechaFinFueraDeRango,
+  motivoFechaFinPlanFueraDeRango,
+  ultimoDiaEjecucion,
+} from './rango-ejecucion.utils';
+import { asegurarPlanEditable } from './crud-condicionado';
 
 const {
   TIPO_PARAMETRO,
@@ -32,11 +37,13 @@ const {
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
-/** Estados en los que la Jefa OCI aún puede mover la fecha de inicio (el plan no está aprobado). */
+/**
+ * Estados en los que la Jefa OCI aún puede mover la fecha de inicio. Desde que empieza la firma (#979) ya no:
+ * el PDF firmado quedaría con otra fecha. Tampoco en revisión, porque el auditor revisa el plan firmado.
+ */
 const ESTADOS_INICIO_MODIFICABLE = [
   PLAN_MEJORAMIENTO_ESTADO.SIN_PLAN_MEJORAMIENTO,
   PLAN_MEJORAMIENTO_ESTADO.CREANDO_PLAN_MEJORAMIENTO,
-  PLAN_MEJORAMIENTO_ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR,
   PLAN_MEJORAMIENTO_ESTADO.RECHAZADO_PLAN_MEJORAMIENTO,
 ];
 
@@ -114,7 +121,7 @@ export class PlanMejoramientoService {
     const plan = await this.obtenerPlan(planId);
     if (!ESTADOS_INICIO_MODIFICABLE.includes(plan.estado_id)) {
       throw new ConflictException(
-        'La fecha de inicio solo se puede modificar mientras el plan no esté aprobado',
+        'La fecha de inicio solo se puede modificar mientras el plan está en formulación o devuelto',
       );
     }
     if (!esDiaHabil(fechaApertura)) {
@@ -134,6 +141,18 @@ export class PlanMejoramientoService {
           `(hasta ${ultimoDiaEjecucion(fechaApertura)}). Ajústela antes de guardar: ${ids}`,
       );
     }
+
+    // #979: la fecha fin del plan debe seguir entre el nuevo inicio y 12 meses después
+    const motivoFinPlan = plan.fecha_fin
+      ? motivoFechaFinPlanFueraDeRango(fechaApertura, plan.fecha_fin)
+      : null;
+    if (motivoFinPlan) {
+      throw new BadRequestException(
+        `Con ese inicio la fecha fin del plan queda fuera del rango permitido: ${motivoFinPlan}. Ajústela antes de guardar.`,
+      );
+    }
+    // #979: no se cambia mientras alguien genera el documento (en firma ya lo impide el estado)
+    await asegurarPlanEditable(this.auditoriaCrudService, planId, []);
 
     const aperturaAnterior = plan.fecha_apertura;
     let respuesta: any;
@@ -214,6 +233,82 @@ export class PlanMejoramientoService {
         this.logger.error(`No se pudo revertir ${recurso}/${id}: ${error?.message}`);
       }
     }
+  }
+
+  /**
+   * Alcance del auditado en un plan (#987): sus dependencias, las auditadas y si alguna
+   * de las suyas es auditada. Si no lo es, el MF entra en «modo remitido» (solo los
+   * hallazgos remitidos a sus dependencias).
+   */
+  async getAlcanceAuditado(planId: string, personaId: any, cargoId: any) {
+    if (typeof planId !== 'string' || !OBJECT_ID.test(planId)) {
+      throw new BadRequestException(
+        'plan_mejoramiento_id debe ser un id válido',
+      );
+    }
+    const persona = Number(personaId);
+    const cargo = Number(cargoId);
+    if (
+      !Number.isInteger(persona) ||
+      persona <= 0 ||
+      !Number.isInteger(cargo) ||
+      cargo <= 0
+    ) {
+      throw new BadRequestException(
+        'persona_id y cargo_id deben ser enteros positivos',
+      );
+    }
+
+    const [respuestaPlan, dependenciasPersona] = await Promise.all([
+      this.auditoriaCrudService.traerDataCrud('plan-mejoramiento', null, {
+        query: `_id:${planId},activo:true`,
+        fields: '_id,auditoria_id',
+        limit: 1,
+      }),
+      this.tercerosHelper.getDependenciasByPersona(persona, cargo),
+    ]);
+    const plan = Array.isArray(respuestaPlan?.Data)
+      ? respuestaPlan.Data[0]
+      : null;
+    if (!plan) {
+      throw new NotFoundException(
+        `No se encontró plan de mejoramiento con id ${planId}`,
+      );
+    }
+
+    const auditoriaId =
+      typeof plan.auditoria_id === 'object' && plan.auditoria_id
+        ? String(plan.auditoria_id._id)
+        : String(plan.auditoria_id);
+    const respuestaAuditoria = await this.auditoriaCrudService.traerDataCrud(
+      'auditoria',
+      null,
+      { query: `_id:${auditoriaId},activo:true`, populate: 'true', limit: 1 },
+    );
+    const auditoria = Array.isArray(respuestaAuditoria?.Data)
+      ? respuestaAuditoria.Data[0]
+      : null;
+    const dependenciasAuditoria = this.enteros(
+      auditoria?.auditoria_padre_id?.dependencia_id,
+    );
+    const dependenciaIds = this.enteros(dependenciasPersona);
+    const auditadas = new Set(dependenciasAuditoria);
+
+    return {
+      Success: true,
+      Status: HttpStatus.OK,
+      Message: 'Peticion Exitosa',
+      Data: {
+        dependencia_ids: dependenciaIds,
+        dependencias_auditoria: dependenciasAuditoria,
+        es_dependencia_auditoria: dependenciaIds.some((d) => auditadas.has(d)),
+      },
+    };
+  }
+
+  private enteros(valor: any): number[] {
+    const lista = Array.isArray(valor) ? valor : valor != null ? [valor] : [];
+    return lista.map(Number).filter((n) => Number.isInteger(n) && n > 0);
   }
 
   /**

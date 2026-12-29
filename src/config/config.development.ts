@@ -10,7 +10,7 @@ export const developmentConfig = {
     PROGRAMA_TRABAJO: '69970162f2322bbb590c4cd9',
     SOLICITUD_INFORMACION: '6b1a80ec3b0f9f38f7560dfb',
     PLAN_ANUAL_AUDITORIA: '699624983a96467a89e4292f',
-    INFORME_AUDITORIA_INTERNA: '6b1b32020c53210dcb4c6eff',
+    INFORME_AUDITORIA_INTERNA: '6b32ed4fdd61fb23d3ebdd5c',
     INFORME_SEGUIMIENTO: '6afb933042f9e3dc00aaf276',
     PLAN_MEJORAMIENTO: '6a21cbd573276beecaede2dc'
   },
@@ -94,6 +94,13 @@ export const developmentConfig = {
     APROBADO_PLAN_MEJORAMIENTO: 7084,
     RECHAZADO_PLAN_MEJORAMIENTO: 7085,
     FIN_PLAN_MEJORAMIENTO: 7086,
+    FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO: 8553,
+  },
+
+  /** PDF del plan de mejoramiento (#979): tipo en documento (Parámetros) y en el gestor documental */
+  DOCUMENTO_PLAN_MEJORAMIENTO: {
+    TIPO_ID: 7169,
+    ID_TIPO_DOCUMENTO_GESTOR: 201,
   },
 
   ACCION_MEJORA_ESTADO: {

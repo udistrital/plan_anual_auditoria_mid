@@ -23,6 +23,8 @@ const ESTADOS_POR_GRUPO = {
   en_formulacion: [
     ESTADO.CREANDO_PLAN_MEJORAMIENTO,
     ESTADO.RECHAZADO_PLAN_MEJORAMIENTO,
+    // #979: la firma de las dependencias es parte de la formulación, antes de enviar al auditor
+    ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO,
   ],
   en_revision: [ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR],
   aprobados: [ESTADO.APROBADO_PLAN_MEJORAMIENTO, ESTADO.FIN_PLAN_MEJORAMIENTO],
@@ -31,7 +33,10 @@ const ESTADOS_POR_GRUPO = {
 /** El auditor ve los planes rechazados aparte: son los que tienen observaciones suyas. */
 const ESTADOS_POR_GRUPO_AUDITOR = {
   sin_formular: [ESTADO.SIN_PLAN_MEJORAMIENTO],
-  en_formulacion: [ESTADO.CREANDO_PLAN_MEJORAMIENTO],
+  en_formulacion: [
+    ESTADO.CREANDO_PLAN_MEJORAMIENTO,
+    ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO,
+  ],
   en_revision: [ESTADO.REVISION_PLAN_MEJORAMIENTO_AUDITOR],
   con_observaciones: [ESTADO.RECHAZADO_PLAN_MEJORAMIENTO],
   aprobados: [ESTADO.APROBADO_PLAN_MEJORAMIENTO, ESTADO.FIN_PLAN_MEJORAMIENTO],
@@ -48,6 +53,8 @@ interface FiltrosFormulacion {
   limit?: number;
   offset?: number;
   alcance: AlcanceAuditor;
+  /** Auditado (#987): solo las auditorías que la persona ve por hallazgos remitidos (chip de la bandeja). */
+  solo_remitidos: boolean;
 }
 
 export interface FilaFormulacion {
@@ -65,6 +72,17 @@ export interface FilaFormulacion {
   total_hallazgos: number;
   total_observaciones: number;
 }
+
+/** Fila del auditado con los hallazgos remitidos a sus dependencias (#987). */
+export interface FilaFormulacionAuditado extends FilaFormulacion {
+  /** La persona ve la auditoría solo porque le remitieron hallazgos (su dependencia no es auditada). */
+  solo_remitidos: boolean;
+  /** Hallazgos de la auditoría remitidos a las dependencias de la persona. */
+  hallazgos_remitidos: number;
+}
+
+/** Ids por consulta __in, para no exceder la URL. */
+const TAMANO_LOTE = 50;
 
 export interface FilaFormulacionAuditor extends FilaFormulacion {
   fecha_inicio: string | null;
@@ -168,29 +186,130 @@ export class FormulacionPlanesService {
 
   /** Resumen a partir de una lista de dependencias ya resuelta. */
   private async resumenPorDependencias(dependenciaIds: number[], query: any) {
-    const { total_auditorias, por_estado } = await this.consultarConteos(
-      dependenciaIds,
-      this.parsearFiltros(query),
-      { dependencia_ids: dependenciaIds.join('|') },
+    const filtros = this.parsearFiltros(query);
+    const [{ total_auditorias, por_estado }, { soloRemitidas }] =
+      await Promise.all([
+        this.consultarConteos(dependenciaIds, filtros, {
+          dependencia_ids: dependenciaIds.join('|'),
+        }),
+        this.remitidosAlAuditado(dependenciaIds, filtros),
+      ]);
+
+    // El CRUD cuenta las auditorías de las dependencias; las que la persona ve solo
+    // por hallazgos remitidos (#987, decisión 17) se suman aquí con el estado de su plan.
+    const cantidades = new Map<number | null, number>();
+    for (const e of por_estado) {
+      cantidades.set(
+        e.estado_id,
+        (cantidades.get(e.estado_id) ?? 0) + e.cantidad,
+      );
+    }
+    const planesRemitidas = await this.construirMapPlanes(
+      soloRemitidas.map((a) => String(a._id)),
     );
-    // El CRUD cuenta; aquí solo se suman sus conteos según el grupo de cada estado
-    const sumar = this.sumadorPorEstado(
-      por_estado.map((e) => [e.estado_id, e.cantidad]),
-    );
+    for (const auditoria of soloRemitidas) {
+      const estadoId = this.estadoDelPlan(
+        planesRemitidas.get(String(auditoria._id)),
+      );
+      cantidades.set(estadoId, (cantidades.get(estadoId) ?? 0) + 1);
+    }
+    const sumar = this.sumadorPorEstado([...cantidades.entries()]);
 
     return {
       Success: true,
       Status: 200,
       Message: 'Consulta de resumen exitosa.',
       Data: {
-        auditorias_finalizadas: total_auditorias,
+        auditorias_finalizadas: total_auditorias + soloRemitidas.length,
         // null: auditorías sin plan activo
         sin_formular: sumar([...ESTADOS_POR_GRUPO.sin_formular, null]),
         en_formulacion: sumar(ESTADOS_POR_GRUPO.en_formulacion),
         en_revision: sumar(ESTADOS_POR_GRUPO.en_revision),
         aprobados: sumar(ESTADOS_POR_GRUPO.aprobados),
+        // Auditorías que la persona ve solo por hallazgos remitidos (chip de la bandeja)
+        solo_remitidos: soloRemitidas.length,
       },
     };
+  }
+
+  /**
+   * Hallazgos remitidos a las dependencias de la persona (#987), contados por
+   * auditoría, y las auditorías finalizadas que ve solo por ellos (ninguna de sus
+   * dependencias es auditada). `conocidas`: auditorías ya listadas, que no se piden.
+   */
+  private async remitidosAlAuditado(
+    dependenciaIds: number[],
+    filtros: FiltrosFormulacion,
+    conocidas: Set<string> = new Set(),
+  ): Promise<{
+    remitidosPorAuditoria: Map<string, number>;
+    soloRemitidas: any[];
+  }> {
+    const remitidosPorAuditoria = new Map<string, number>();
+    const vacio = { remitidosPorAuditoria, soloRemitidas: [] };
+    if (
+      !dependenciaIds.length ||
+      !filtros.vigencia_id ||
+      !filtros.tipo_evaluacion_id
+    ) {
+      return vacio;
+    }
+
+    // Los hallazgos rechazados en el preinforme no llegan al plan
+    const res = await this.auditoriaCrudService.traerDataCrud(
+      'hallazgo',
+      null,
+      {
+        query: `dependencia_responsable_id__in:${dependenciaIds.join('|')},activo:true,rechazado__not:true`,
+        fields: '_id,auditoria_id',
+        limit: 0,
+      },
+    );
+    for (const hallazgo of res?.Data ?? []) {
+      const auditoriaId = this.idDeRef(hallazgo.auditoria_id);
+      if (auditoriaId) {
+        remitidosPorAuditoria.set(
+          auditoriaId,
+          (remitidosPorAuditoria.get(auditoriaId) ?? 0) + 1,
+        );
+      }
+    }
+
+    const porConsultar = [...remitidosPorAuditoria.keys()].filter(
+      (id) => !conocidas.has(id),
+    );
+    if (!porConsultar.length) return { ...vacio, remitidosPorAuditoria };
+
+    const auditorias = await this.enLotes(porConsultar, async (lote) => {
+      const r = await this.auditoriaService.getByIds(lote, {
+        query: this.queryAuditoriasFinalizadas(filtros),
+        limit: 0,
+      });
+      return r?.Data ?? [];
+    });
+    // getByIds trae la dependencia_id del padre: si es de la persona, ya la ve por dependencia
+    const propias = new Set(dependenciaIds.map(Number));
+    const soloRemitidas = auditorias.filter(
+      (a) =>
+        !this.comoLista(a.dependencia_id).some((d) => propias.has(Number(d))),
+    );
+    return { remitidosPorAuditoria, soloRemitidas };
+  }
+
+  /** Divide los ids en lotes de TAMANO_LOTE y une los resultados. */
+  private async enLotes(
+    ids: string[],
+    consulta: (lote: string[]) => Promise<any[]>,
+  ): Promise<any[]> {
+    const lotes: string[][] = [];
+    for (let i = 0; i < ids.length; i += TAMANO_LOTE) {
+      lotes.push(ids.slice(i, i + TAMANO_LOTE));
+    }
+    return (await Promise.all(lotes.map(consulta))).flat();
+  }
+
+  private comoLista(valor: any): any[] {
+    return Array.isArray(valor) ? valor : valor != null ? [valor] : [];
   }
 
   /**
@@ -352,7 +471,19 @@ export class FormulacionPlanesService {
       dependenciaIds,
       { query: this.queryAuditoriasFinalizadas(filtros), limit: 0 },
     );
-    const auditorias: any[] = auditoriasRes?.Data ?? [];
+    const propias: any[] = auditoriasRes?.Data ?? [];
+    // Más las auditorías que la persona ve solo por hallazgos remitidos (#987)
+    const { remitidosPorAuditoria, soloRemitidas } =
+      await this.remitidosAlAuditado(
+        dependenciaIds,
+        filtros,
+        new Set(propias.map((a) => String(a._id))),
+      );
+    // El chip «Hallazgos remitidos» filtra antes de paginar para que el total y las páginas cuadren
+    const auditorias = filtros.solo_remitidos
+      ? soloRemitidas
+      : [...propias, ...soloRemitidas];
+    const soloRemitidasIds = new Set(soloRemitidas.map((a) => String(a._id)));
     const planPorAuditoria = await this.construirMapPlanes(
       auditorias.map((a) => String(a._id)),
     );
@@ -362,8 +493,13 @@ export class FormulacionPlanesService {
       planPorAuditoria,
       filtros,
     );
-    return this.respuestaFilas(
-      await this.construirFilas(pagina, planPorAuditoria),
+    const filas = await this.construirFilas(pagina, planPorAuditoria);
+    return this.respuestaFilas<FilaFormulacionAuditado>(
+      filas.map((fila) => ({
+        ...fila,
+        solo_remitidos: soloRemitidasIds.has(fila.auditoria_id),
+        hallazgos_remitidos: remitidosPorAuditoria.get(fila.auditoria_id) ?? 0,
+      })),
       total,
     );
   }
@@ -729,7 +865,12 @@ export class FormulacionPlanesService {
         dependencia_nombre: this.unirTexto(auditoria.dependencia_nombre),
         plan_mejoramiento_id: planId,
         estado_plan_id: estadoId,
-        estado_plan_nombre: estados.get(estadoId) ?? 'Sin Plan de Mejoramiento',
+        estado_plan_nombre:
+          estados.get(estadoId) ??
+          // #979: provisional mientras el estado no exista en Parámetros
+          (estadoId === ESTADO.FIRMA_DEPENDENCIAS_PLAN_MEJORAMIENTO
+            ? 'En firma de dependencias'
+            : 'Sin Plan de Mejoramiento'),
         total_hallazgos: hallazgosPorAuditoria.get(auditoriaId) ?? 0,
         total_observaciones: planId ? (rechazosPorPlan.get(planId) ?? 0) : 0,
       };
@@ -877,6 +1018,7 @@ export class FormulacionPlanesService {
       limit: query?.limit != null ? Number(query.limit) : undefined,
       offset: query?.offset != null ? Number(query.offset) : undefined,
       alcance: query?.alcance === 'todas' ? 'todas' : 'asignadas',
+      solo_remitidos: String(query?.solo_remitidos) === 'true',
     };
   }
 

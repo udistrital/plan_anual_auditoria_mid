@@ -10,7 +10,14 @@ import { firstValueFrom } from 'rxjs';
 import { AuditoriaCrudService } from 'src/shared/services/auditoria-crud.service';
 import { DominiosService } from 'src/shared/utils/dominios/dominios.service';
 import { environment } from 'src/config/configuration';
-import { motivoFechaFinFueraDeRango } from '../plan-mejoramiento/rango-ejecucion.utils';
+import {
+  motivoAccionDespuesDelPlan,
+  motivoFechaFinFueraDeRango,
+} from '../plan-mejoramiento/rango-ejecucion.utils';
+import {
+  asegurarPlanEditable,
+  dependenciasDeHallazgoExterno,
+} from '../plan-mejoramiento/crud-condicionado';
 import { AccionMejoraDto } from './dto/accion-mejora.dto';
 
 const { TIPO_PARAMETRO, ACCION_MEJORA_ESTADO } = environment;
@@ -59,15 +66,28 @@ export class AccionMejoraService {
 
   /**
    * Crea la acción (#959). La fecha límite de ejecución debe caer entre la apertura del plan y 12 meses
-   * después, y la fecha de inicio de la acción es siempre la apertura del plan.
+   * después, sin pasar la fecha fin del plan (#979), y la fecha de inicio de la acción es siempre la apertura.
+   * Solo con el plan en formulación y sin nadie generando o firmando el documento (#979).
    */
   async crear(body: AccionMejoraDto) {
     const planId = this.idDe(body?.plan_mejoramiento_id);
     if (!planId || !OBJECT_ID.test(planId)) {
       throw new BadRequestException('plan_mejoramiento_id es obligatorio y debe ser un id válido');
     }
-    const apertura = await this.aperturaDelPlan(planId);
-    this.validarFechaFin(apertura, body?.fecha_fin);
+    const plan = await this.planConApertura(planId);
+    this.validarFechaFin(plan, body?.fecha_fin);
+    // Sin responsables todavía: el MF quita el check del líder al registrarlos (plan-mejoramiento/ediciones).
+    // En externas confirman las dependencias del hallazgo, así que su check se quita aquí (#955)
+    await asegurarPlanEditable(
+      this.auditoriaCrudService,
+      planId,
+      await dependenciasDeHallazgoExterno(
+        this.auditoriaCrudService,
+        plan,
+        body?.hallazgo_id,
+      ),
+    );
+    const apertura = plan.fecha_apertura;
 
     // El estado inicial y `activo` los fija el MID: el cliente no los decide
     const datos = {
@@ -96,11 +116,23 @@ export class AccionMejoraService {
     if (Object.keys(datos).length === 0) {
       throw new BadRequestException('No hay campos editables en la petición');
     }
+    const planId = this.idDe(accion.plan_mejoramiento_id);
+    const plan = await this.leerPlan(planId);
     if (body?.fecha_fin !== undefined) {
-      const apertura = await this.aperturaDelPlan(this.idDe(accion.plan_mejoramiento_id));
-      this.validarFechaFin(apertura, body.fecha_fin);
-      datos = { ...datos, fecha_inicio: apertura };
+      this.exigirApertura(plan);
+      this.validarFechaFin(plan, body.fecha_fin);
+      datos = { ...datos, fecha_inicio: plan.fecha_apertura };
     }
+    // #979: editar la acción quita el check de las dependencias que la lideran y, en externas, el de las
+    // asignadas a su hallazgo, que son las que confirman (#955)
+    await asegurarPlanEditable(this.auditoriaCrudService, planId, [
+      ...(await this.lideresDeAccion(accionId)),
+      ...(await dependenciasDeHallazgoExterno(
+        this.auditoriaCrudService,
+        plan,
+        accion.hallazgo_id,
+      )),
+    ]);
 
     return this.escribir(() => this.auditoriaCrudService.put('accion-mejora', accionId, datos), 'actualizar');
   }
@@ -118,21 +150,47 @@ export class AccionMejoraService {
     return id == null ? undefined : String(id);
   }
 
-  private async aperturaDelPlan(planId: string | undefined): Promise<string> {
+  private async lideresDeAccion(accionId: string): Promise<number[]> {
+    const res = await this.auditoriaCrudService.traerDataCrud(
+      'responsable-accion',
+      null,
+      {
+        query: `accion_mejora_id:${accionId},activo:true`,
+        fields: 'dependencia_id,dependencia_lider',
+        limit: 0,
+      },
+    );
+    return (res?.Data ?? [])
+      .filter((r: any) => r.dependencia_lider)
+      .map((r: any) => Number(r.dependencia_id));
+  }
+
+  private async planConApertura(planId: string | undefined): Promise<any> {
+    const plan = await this.leerPlan(planId);
+    this.exigirApertura(plan);
+    return plan;
+  }
+
+  private async leerPlan(planId: string | undefined): Promise<any> {
     const plan = planId
       ? (await this.auditoriaCrudService.traerDataCrud('plan-mejoramiento', planId))?.Data
       : null;
     if (!plan) {
       throw new NotFoundException(`No se encontró el plan de mejoramiento ${planId}`);
     }
+    return plan;
+  }
+
+  private exigirApertura(plan: any): void {
     if (!plan.fecha_apertura) {
       throw new BadRequestException('El plan de mejoramiento aún no tiene fecha de inicio');
     }
-    return plan.fecha_apertura;
   }
 
-  private validarFechaFin(apertura: string, fechaFin: string | undefined): void {
-    const motivo = motivoFechaFinFueraDeRango(apertura, fechaFin);
+  private validarFechaFin(plan: any, fechaFin: string | undefined): void {
+    const motivo =
+      motivoFechaFinFueraDeRango(plan.fecha_apertura, fechaFin) ??
+      motivoAccionDespuesDelPlan(fechaFin, plan.fecha_fin);
     if (motivo) throw new BadRequestException(motivo);
   }
 

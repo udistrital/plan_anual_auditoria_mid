@@ -140,8 +140,12 @@ export class PlantillaInformeAuditoriaService {
           // informe_final a la plantilla. Se conserva en el modelo del informe (CRUD) por
           // compatibilidad con registros existentes. Para reactivarla, restaurar la línea:
           //   informe_final: (informe.informe_final),
-          observaciones_conclusiones: informe.observacion_conclusion,
-          notas: (informe.nota),
+          // El editor guarda `<p><br></p>` cuando queda en blanco: se envía vacío para que la
+          // plantilla no imprima el título de la sección (issue #994)
+          observaciones_conclusiones: esHtmlVacio(informe.observacion_conclusion)
+            ? ''
+            : informe.observacion_conclusion,
+          notas: esHtmlVacio(informe.nota) ? '' : informe.nota,
           jefe_oci: jefeOci || SIN_JEFE_OCI,
           auditor_responsable: auditores[0]?.nombre ?? SIN_AUDITOR,
           // Tabla "Proyectó / Aprobó" y firma electrónica: en el informe preliminar y en el final (issue #976)
@@ -224,8 +228,8 @@ export class PlantillaInformeAuditoriaService {
   ) {
     const tipo =
       tipo_evaluacion_id === TIPO_EVALUACION.AUDITORIA_INTERNA
-        ? 'Auditoria Interna'
-        : 'Auditoria de Seguimiento';
+        ? 'Auditoría Interna'
+        : 'Auditoría de Seguimiento';
 
     const sufijo = esPreliminar ? 'Preliminar' : 'Final';
 
@@ -253,27 +257,31 @@ export class PlantillaInformeAuditoriaService {
     respuestasPorHallazgo: Map<string, any[]> = new Map(),
     observacionesAuditorPorHallazgo: Map<string, string> = new Map(),
   ) {
-    // La sección "1" del informe está reservada, por eso la numeración arranca en 2
+    // Los temas van dentro de la sección "2. Desarrollo de la auditoría": 2.1, 2.2...
+    // Los hallazgos se numeran de forma consecutiva dentro del tema (2.1.1, 2.1.2...), sin
+    // reiniciar por eje temático, que se imprime sin número (issue #994).
+    // Debe mantenerse en sync con `numeracion-hallazgos.util.ts` del frontend.
     return temas.map(({ subtema, ...data }, indiceTema) => {
+      const numeroTema = `2.${indiceTema + 1}`;
       let contadorSubtema = 0;
+      let contadorHallazgo = 0;
       return {
         ...data,
+        numero: numeroTema,
         descripcion_titulo: esHtmlVacio(data.descripcion_titulo)
           ? ''
           : data.descripcion_titulo,
         subtemas:
-          subtema?.map((sub: any) => ({
+          subtema?.filter((sub: any) => sub.activo !== false).map((sub: any) => ({
             ...sub,
-            // Número del subtema ({tema}.{subtema}), en el mismo formato que el de los hallazgos
-            numero:
-              sub.activo === false
-                ? ''
-                : `${indiceTema + 2}.${++contadorSubtema}`,
+            // La plantilla vigente no lo usa; se conserva por compatibilidad con las anteriores
+            numero: `${indiceTema + 2}.${++contadorSubtema}`,
             descripcion: esHtmlVacio(sub.descripcion) ? '' : sub.descripcion,
             hallazgos: hallazgos
               .filter((h) => h.subtema_id?.toString() === sub._id?.toString())
               .map((h) => ({
                 ...h,
+                numero: `${numeroTema}.${++contadorHallazgo}`,
                 // Respuestas de las dependencias de este hallazgo (issue #958)
                 respuestas: respuestasPorHallazgo.get(h._id?.toString()) ?? [],
                 observacion_auditor:

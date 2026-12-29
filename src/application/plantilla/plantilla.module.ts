@@ -33,5 +33,7 @@ import 'moment/locale/es';
       },
     },
   ],
+  // El plan de mejoramiento genera su PDF para la firma de las dependencias (#979)
+  exports: [PlantillaPlanMejoramientoService],
 })
 export class PlantillaModule {}

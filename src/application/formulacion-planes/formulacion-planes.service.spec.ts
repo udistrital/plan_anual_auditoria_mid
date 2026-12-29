@@ -84,6 +84,8 @@ const respuestasCrud: Record<string, any[]> = {
  * Se revisan antes que respuestasCrud.
  */
 const respuestasPorConsulta: Record<string, any[]> = {
+  // Hallazgos remitidos a las dependencias de la persona (#987): ninguno en estos casos
+  'hallazgo|dependencia_responsable_id__in': [],
   // Planes asignados al auditor 10
   'plan-mejoramiento-auditor|auditor_id:10': [{ plan_mejoramiento_id: 'p2' }],
   // Estado actual de cada plan
@@ -271,6 +273,7 @@ describe('FormulacionPlanesService', () => {
       en_formulacion: 2,
       en_revision: 0,
       aprobados: 1,
+      solo_remitidos: 0,
     });
   });
 
@@ -279,7 +282,9 @@ describe('FormulacionPlanesService', () => {
 
     expect(getDependenciasByPersona).toHaveBeenCalledWith(10, 312);
     expect(auditoriaService.getByDependencia).not.toHaveBeenCalled();
-    expect(auditoriaCrudService.traerDataCrud).toHaveBeenCalledTimes(1);
+    // Conteo del CRUD + hallazgos remitidos a la persona (#987); sin remitidos no se piden auditorías
+    expect(auditoriaCrudService.traerDataCrud).toHaveBeenCalledTimes(2);
+    expect(auditoriaService.getByIds).not.toHaveBeenCalled();
     expect(auditoriaCrudService.traerDataCrud).toHaveBeenCalledWith(
       'resumen-plan-mejoramiento',
       null,
