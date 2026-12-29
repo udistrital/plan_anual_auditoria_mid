@@ -12,6 +12,15 @@ import { htmlEnLinea } from 'src/shared/utils/html.util';
 
 const { PLANTILLAS, logoUDistritalOCI, contactoOCI, CARGO } = environment;
 
+const SIN_AUDITOR = 'Sin auditor asignado.';
+const CARGO_AUDITOR = 'Auditor';
+const CARGO_AUDITOR_LIDER = 'Auditor líder';
+
+interface AuditorOficio {
+  nombre: string;
+  cargo: string;
+}
+
 @Injectable()
 export class PlantillaSolicitudInformacionService {
   constructor(
@@ -46,7 +55,7 @@ export class PlantillaSolicitudInformacionService {
         this.parametrosService
           .get('parametro', auditoriaPadre.tipo_evaluacion_id, null)
           .then((data) => data.Data),
-        this.obtenerNombresAuditores(auditoria._id),
+        this.obtenerAuditores(auditoria._id),
         this.tercerosService.getJefeOCI(),
       ]);
 
@@ -63,7 +72,9 @@ export class PlantillaSolicitudInformacionService {
           auditoriaOSeguimiento.Nombre + ' - ' + auditoriaPadre.titulo,
         anoAuditoria: vigencia.Nombre,
         tipo_auditoria: auditoriaOSeguimiento.Nombre,
-        auditores: auditores,
+        auditores: auditores.nombres,
+        // Filas de la tabla "PROYECTÓ"
+        proyecto: auditores.proyecto,
         tema: auditoria.tema,
         // Va como punto seguido del primer párrafo del oficio
         objetivo: htmlEnLinea(auditoria.objetivo),
@@ -77,26 +88,32 @@ export class PlantillaSolicitudInformacionService {
     return infoParaPlantilla;
   }
 
-  private async obtenerNombresAuditores(auditoriaId: string): Promise<string> {
+  /** Auditores activos: `nombres` para el cuerpo del oficio y `proyecto` para la tabla, con el líder primero */
+  private async obtenerAuditores(
+    auditoriaId: string,
+  ): Promise<{ nombres: string; proyecto: AuditorOficio[] }> {
     const params = {
       query: `auditoria_id:${auditoriaId},activo:true`,
-      fields: 'auditor_id',
+      fields: 'auditor_id,auditor_lider',
       limit: '0',
     };
     const auditores = await this.auditoriaCrudService
       .traerDataCrud('auditor', null, params)
       .then((data) => data.Data);
 
-    if (!auditores?.length) return 'No se encontraron auditores.';
+    if (!auditores?.length) {
+      return {
+        nombres: 'No se encontraron auditores.',
+        proyecto: [{ nombre: SIN_AUDITOR, cargo: CARGO_AUDITOR }],
+      };
+    }
 
     const nombres = await Promise.all(
       auditores.map(async (auditor) => {
         const tercero = await this.tercerosService.getTerceroById(
           auditor.auditor_id,
         );
-        return nombreTercero(tercero)
-          ? capitalize(nombreTercero(tercero))
-          : null;
+        return nombreTercero(tercero) || null;
       }),
     );
 
@@ -106,7 +123,18 @@ export class PlantillaSolicitudInformacionService {
       throw new Error('Error al obtener los nombres de los auditores para plantilla Solicitud de Información');
     }
 
-    return unirListaNombres(nombres);
+    const filas = auditores.map((auditor, i) => ({
+      nombre: nombres[i],
+      cargo: auditor.auditor_lider ? CARGO_AUDITOR_LIDER : CARGO_AUDITOR,
+    }));
+
+    return {
+      nombres: unirListaNombres(nombres.map((nombre) => capitalize(nombre))),
+      proyecto: [
+        ...filas.filter((_, i) => auditores[i].auditor_lider),
+        ...filas.filter((_, i) => !auditores[i].auditor_lider),
+      ],
+    };
   }
 
   private obtenerDependenciaPrincipal(

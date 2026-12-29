@@ -3,6 +3,7 @@ import { environment } from 'src/config/configuration';
 import { AuditoriaService } from 'src/application/auditoria/auditoria.service';
 import { PlantillasMidService } from 'src/shared/services/plantillas-mid.service';
 import { TercerosHelperService } from 'src/shared/services/terceros-helper.service';
+import { htmlABloques } from 'src/shared/utils/html.util';
 import { nombreTercero } from 'src/shared/utils/nombre-completo.util';
 
 interface CartaRenderizada {
@@ -156,7 +157,8 @@ export class PlantillaCartaPresentacionService {
         dia: fechaInicio.getDate(),
         mes,
         anio: fechaInicio.getFullYear(),
-        objetivo: auditoria.objetivo,
+        // Va dentro de una frase: el primer párrafo la continúa y los demás conservan el punto aparte
+        objetivo_bloques: htmlABloques(auditoria.objetivo),
         dependencia: dependenciaNombre,
         jefe_dependencia: jefeDependencia,
       },
