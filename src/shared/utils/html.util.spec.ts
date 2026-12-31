@@ -1,4 +1,10 @@
-import { esHtml, esHtmlVacio, htmlEnLinea, textoPlanoAHtml } from './html.util';
+import {
+  esHtml,
+  esHtmlVacio,
+  htmlABloques,
+  htmlEnLinea,
+  textoPlanoAHtml,
+} from './html.util';
 
 describe('esHtmlVacio', () => {
   it('considera vacíos null, undefined y cadena vacía', () => {
@@ -105,5 +111,67 @@ describe('htmlEnLinea', () => {
     expect(htmlEnLinea('<p>Texto <img src=x onerror=alert(1)')).toBe(
       'Texto &lt;img src=x onerror=alert(1).',
     );
+  });
+});
+
+describe('htmlABloques', () => {
+  const parrafo = (html: string) => ({ tipo: 'parrafo', html });
+  const lista = (html: string) => ({ tipo: 'lista', html });
+
+  it('devuelve una lista vacía cuando no hay contenido', () => {
+    expect(htmlABloques(null)).toEqual([]);
+    expect(htmlABloques('<p><br></p>')).toEqual([]);
+  });
+
+  it('quita el punto final de un solo párrafo', () => {
+    expect(htmlABloques('<p>Evaluar los controles.</p>')).toEqual([
+      parrafo('Evaluar los controles'),
+    ]);
+    expect(htmlABloques('<p>Evaluar <strong>todo.</strong> </p>')).toEqual([
+      parrafo('Evaluar <strong>todo</strong>'),
+    ]);
+    expect(htmlABloques('<p>Evaluar...</p>')).toEqual([parrafo('Evaluar...')]);
+  });
+
+  it('conserva los puntos aparte y descarta los párrafos en blanco', () => {
+    expect(
+      htmlABloques('<p>Uno.</p><p><br></p><p>Dos.</p><p><br></p>'),
+    ).toEqual([parrafo('Uno.'), parrafo('Dos')]);
+  });
+
+  it('separa el texto plano por saltos de línea y lo escapa', () => {
+    expect(htmlABloques('a < b.\n\nDos & tres.')).toEqual([
+      parrafo('a &lt; b.'),
+      parrafo('Dos &amp; tres'),
+    ]);
+  });
+
+  it('distingue viñetas de numeración en las listas de Quill', () => {
+    expect(
+      htmlABloques(
+        '<p>Evaluar:</p><ol><li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>Uno.</li><li data-list="ordered">Dos.</li></ol>',
+      ),
+    ).toEqual([
+      parrafo('Evaluar:'),
+      lista('<ul><li>Uno.</li></ul><ol><li>Dos.</li></ol>'),
+    ]);
+  });
+
+  it('conserva el párrafo que sigue a una lista', () => {
+    expect(
+      htmlABloques('<p>Evaluar:</p><ul><li>Uno</li></ul><p>Y verificar.</p>'),
+    ).toEqual([
+      parrafo('Evaluar:'),
+      lista('<ul><li>Uno</li></ul>'),
+      parrafo('Y verificar'),
+    ]);
+  });
+
+  it('retira atributos y etiquetas no permitidas', () => {
+    expect(
+      htmlABloques(
+        '<p class="x"><strong onclick="x()">Uno</strong> <a href="y">dos</a></p>',
+      ),
+    ).toEqual([parrafo('<strong>Uno</strong> dos')]);
   });
 });
